@@ -13,7 +13,7 @@
 import { licensePublicKeyBytes } from "./license_public_key.ts";
 
 /** One-line update once the Gumroad product URL is finalized. Opened as a normal link in a new tab (no fetch). */
-export const PRO_CHECKOUT_URL = "https://pricetruth.gumroad.com/l/pricetruth-pro";
+export const PRO_CHECKOUT_URL = "https://zedjazz.gumroad.com/l/pricetruth-pro";
 export const PRO_PRICE_LABEL = "$14.99 lifetime";
 export const LICENSE_PREFIX = "PTPRO-";
 export const LICENSE_VERSION = 1;

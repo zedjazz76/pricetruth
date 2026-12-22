@@ -19,7 +19,9 @@
     "licenses": "node scripts/license-audit.mjs",
     "build:prod": "node scripts/build.mjs --prod",
     "package:dogfood": "node scripts/package_dogfood.mjs",
-    "icons": "python3 scripts/make_icons.py"
+    "icons": "python3 scripts/make_icons.py",
+    "package:stores": "node scripts/package_stores.mjs",
+    "license:generate": "node scripts/generate_license_key.mjs"
   },
   "dependencies": {
     "idb": "8.0.4"

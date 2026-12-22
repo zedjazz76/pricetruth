@@ -5,3 +5,8 @@ playwright-report/
 dist/
 dist-prod/
 *.zip
+store-packages/
+.stores-stage/
+.dogfood-stage/
+*.pem
+pricetruth-keys/

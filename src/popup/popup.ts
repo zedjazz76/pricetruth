@@ -190,13 +190,14 @@ async function resolveSession(): Promise<CheckoutSession | null> {
 }
 
 async function generateShareCard(): Promise<void> {
+  await licenseReady;
   const session = await resolveSession();
   if (!session) {
     set("pt-share-status", "No checkout observed on this tab yet.");
     return;
   }
   const data = shareCardDataFromSession(session);
-  const svg = renderShareCardSvg(data);
+  const svg = renderShareCardSvg(data, { watermark: shareCardWatermarkFor(proActive) });
   currentSvg = svg;
   currentPng = null;
   const preview = document.getElementById("pt-share-preview");
@@ -215,7 +216,7 @@ async function generateShareCard(): Promise<void> {
   const pngBtn = button("pt-share-png");
   if (svgBtn) svgBtn.disabled = false;
   if (pngBtn) pngBtn.disabled = currentPng === null;
-  set("pt-share-status", "Card generated locally. " + buildHeadline(data));
+  set("pt-share-status", "Card generated locally" + (proActive ? " (Pro: no watermark)" : " (Free: subtle watermark)") + ". " + buildHeadline(data));
 }
 
 const ACTION_LABEL: Record<SavingsUserAction, string> = {
@@ -277,6 +278,7 @@ async function exportEvidence(kind: "html" | "json"): Promise<void> {
     set("pt-evidence-status", "No checkout observed on this tab yet.");
     return;
   }
+  await licenseReady;
   let snapshot = "";
   try {
     const res = (await chrome.runtime.sendMessage(
@@ -299,6 +301,14 @@ async function exportEvidence(kind: "html" | "json"): Promise<void> {
     bundle = await buildEvidenceBundle({ session, domSnapshot: snapshot, extensionVersion: version });
     cachedEvidence = { sessionId: session.sessionId, updatedAt: session.updatedAt, bundle };
   }
+  const decision = await claimEvidenceExport(proActive, session.sessionId + ":" + bundle.integrity.sha256);
+  if (!decision.allowed) {
+    set("pt-evidence-status", "Your free evidence bundle has been used. Unlock Pro (" + PRO_PRICE_LABEL + ") below for unlimited SHA-256 evidence bundles.");
+    const details = document.getElementById("pt-pro-details") as HTMLDetailsElement | null;
+    if (details) details.open = true;
+    await renderEvidenceQuota();
+    return;
+  }
   const check = await verifyEvidenceBundle(bundle);
   const stem = evidenceFileStem(bundle);
   if (kind === "json") downloadBlob(new Blob([evidenceJsonString(bundle)], { type: "application/json" }), stem + ".json");
@@ -311,6 +321,7 @@ async function exportEvidence(kind: "html" | "json"): Promise<void> {
       (snapshot ? " with sanitized DOM snapshot" : " (DOM snapshot unavailable)") +
       (check.valid ? " \u00b7 integrity verified" : " \u00b7 integrity check failed"),
   );
+  await renderEvidenceQuota();
 }
 
 function wireM4(): void {
@@ -331,3 +342,122 @@ function wireM4(): void {
 }
 
 wireM4();
+
+// ======================================================================================
+// Pro licensing: 100% offline Ed25519 verification (Web Crypto). No network, no license server.
+// ======================================================================================
+import {
+  PRO_CHECKOUT_URL,
+  PRO_PRICE_LABEL,
+  activateLicenseKey,
+  canExportLedger,
+  claimEvidenceExport,
+  deactivateLicense,
+  loadStoredLicense,
+  readFreeExportUsage,
+  shareCardWatermarkFor,
+  FREE_EVIDENCE_EXPORT_LIMIT,
+} from "../shared/license";
+
+let proActive = false;
+
+async function renderEvidenceQuota(): Promise<void> {
+  if (proActive) {
+    set("pt-evidence-quota", "Pro: unlimited evidence bundles.");
+    return;
+  }
+  const usage = await readFreeExportUsage();
+  const remaining = Math.max(0, FREE_EVIDENCE_EXPORT_LIMIT - usage.bundles.length);
+  set("pt-evidence-quota", "Free: " + remaining + " of " + FREE_EVIDENCE_EXPORT_LIMIT + " evidence bundle" + (FREE_EVIDENCE_EXPORT_LIMIT === 1 ? "" : "s") + " remaining" + (remaining === 0 ? " (Pro unlocks unlimited exports)" : "") + ".");
+}
+
+function renderTier(): void {
+  const badge = document.getElementById("pt-tier-badge");
+  if (badge) {
+    badge.textContent = proActive ? "Pro" : "Free";
+    badge.className = "tier-badge " + (proActive ? "pro" : "free");
+  }
+  set("pt-pro-summary", proActive ? "Pro active" : "Unlock Pro (" + PRO_PRICE_LABEL + ")");
+  const activateRow = document.getElementById("pt-pro-activate-row");
+  const activeRow = document.getElementById("pt-pro-active-row");
+  if (activateRow) activateRow.hidden = proActive;
+  if (activeRow) activeRow.hidden = !proActive;
+  for (const id of ["pt-ledger-csv", "pt-ledger-json"]) {
+    const b = button(id);
+    if (b) b.textContent = id.endsWith("csv") ? (proActive ? "Export CSV" : "Export CSV (Pro)") : proActive ? "Export JSON" : "Export JSON (Pro)";
+  }
+  document.body.dataset["tier"] = proActive ? "pro" : "free";
+}
+
+async function refreshLicense(): Promise<void> {
+  const stored = await loadStoredLicense();
+  proActive = stored.valid;
+  set("pt-pro-license-id", stored.valid ? (stored.licenseId ?? "\u2013") : "\u2013");
+  renderTier();
+  await renderEvidenceQuota();
+}
+
+const licenseReady: Promise<void> = refreshLicense().catch(() => undefined);
+
+async function exportLedger(kind: "csv" | "json"): Promise<void> {
+  await licenseReady;
+  if (!canExportLedger(proActive)) {
+    set("pt-ledger-status", "Full Savings Ledger export is a Pro feature. Unlock Pro (" + PRO_PRICE_LABEL + ") below.");
+    const details = document.getElementById("pt-pro-details") as HTMLDetailsElement | null;
+    if (details) details.open = true;
+    return;
+  }
+  try {
+    const [summary, entries] = await Promise.all([getSavingsSummary(), listSavingsEntries(Number.MAX_SAFE_INTEGER)]);
+    if (kind === "json") {
+      downloadBlob(new Blob([JSON.stringify({ exportedAtIso: new Date().toISOString(), summary, entries }, null, 2)], { type: "application/json" }), "pricetruth-savings-ledger-" + stamp() + ".json");
+    } else {
+      const esc = (v: string | number): string => {
+        const t = String(v);
+        return /[",\r\n]/.test(t) || /^[=+\-@]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+      };
+      const rows = [["id", "date", "merchant_domain", "user_action", "avoided_junk_fees_usd", "avoided_recurring_usd"]];
+      for (const e of entries) rows.push([e.id, e.dateIso, e.merchantDomain, e.userAction, (e.avoidedJunkFeesCents / 100).toFixed(2), (e.avoidedRecurringCents / 100).toFixed(2)]);
+      downloadBlob(new Blob([rows.map((r) => r.map(esc).join(",")).join("\r\n") + "\r\n"], { type: "text/csv" }), "pricetruth-savings-ledger-" + stamp() + ".csv");
+    }
+    set("pt-ledger-status", "Ledger exported locally as " + kind.toUpperCase() + " (" + entries.length + " entries).");
+  } catch {
+    set("pt-ledger-status", "Could not export the local ledger.");
+  }
+}
+
+function wirePro(): void {
+  const buy = document.getElementById("pt-pro-buy") as HTMLAnchorElement | null;
+  if (buy) buy.href = PRO_CHECKOUT_URL;
+  const input = document.getElementById("pt-pro-key") as HTMLInputElement | null;
+  const activate = async (): Promise<void> => {
+    const raw = input?.value ?? "";
+    if (!raw.trim()) {
+      set("pt-pro-status", "Paste your PTPRO- license key first.");
+      return;
+    }
+    const res = await activateLicenseKey(raw);
+    if (res.valid) {
+      if (input) input.value = "";
+      await refreshLicense();
+      set("pt-pro-status", "Pro activated offline. Thank you for supporting PriceTruth!");
+    } else {
+      set("pt-pro-status", "That license key is not valid (" + (res.reason ?? "invalid") + "). Check that you copied the whole PTPRO- key.");
+    }
+  };
+  button("pt-pro-activate")?.addEventListener("click", () => void activate());
+  input?.addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter") void activate();
+  });
+  button("pt-pro-deactivate")?.addEventListener("click", () => {
+    void (async () => {
+      await deactivateLicense();
+      await refreshLicense();
+      set("pt-pro-status", "Pro deactivated on this browser.");
+    })();
+  });
+  button("pt-ledger-csv")?.addEventListener("click", () => void exportLedger("csv"));
+  button("pt-ledger-json")?.addEventListener("click", () => void exportLedger("json"));
+}
+
+wirePro();

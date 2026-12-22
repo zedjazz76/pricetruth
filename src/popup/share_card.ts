@@ -12,6 +12,8 @@ import { discoverBuyerNamesInObject, domainOnly, scrubPiiText, type ScrubOptions
 
 export const SHARE_CARD_FOOTER = "Verified 100% local \u00b7 Zero telemetry \u00b7 PriceTruth";
 export const SHARE_CARD_WIDTH = 800;
+/** Subtle Free-tier watermark (omitted on Pro cards). */
+export const SHARE_CARD_FREE_WATERMARK = "pricetruth.org \u00b7 Free";
 
 const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace";
@@ -19,6 +21,11 @@ const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', 
 export interface ShareCardBuildOptions {
   knownBuyerNames?: readonly string[];
   now?: Date;
+}
+
+export interface ShareCardRenderOptions extends ShareCardBuildOptions {
+  /** Free tier: draw the subtle "pricetruth.org \u00b7 Free" watermark. Pro: false (clean card). Default false. */
+  watermark?: boolean;
 }
 
 export function formatMoney(cents: number | null | undefined): string {
@@ -126,7 +133,7 @@ function wrap(s: string, max: number): string[] {
  * Render the Share Drip-Fee Card as a standalone SVG string.
  * All text is scrubbed and escaped before serialization.
  */
-export function renderShareCardSvg(data: ShareCardData, opts: ShareCardBuildOptions = {}): string {
+export function renderShareCardSvg(data: ShareCardData, opts: ShareCardRenderOptions = {}): string {
   const discovered = discoverBuyerNamesInObject({ d: data.merchantDomain, l: data.lines.map((l) => l.label), f: data.findings });
   const names = [...(opts.knownBuyerNames ?? []), ...discovered];
   const scrub: ScrubOptions = names.length ? { knownBuyerNames: names } : {};
@@ -235,6 +242,9 @@ export function renderShareCardSvg(data: ShareCardData, opts: ShareCardBuildOpti
   parts.push('<line x1="0" y1="' + y + '" x2="' + W + '" y2="' + y + '" stroke="#dde1e8"/>');
   parts.push('<rect x="0" y="' + y + '" width="' + W + '" height="48" fill="#f6f7f9"/>');
   parts.push('<text x="' + W / 2 + '" y="' + (y + 30) + '" text-anchor="middle" font-family="' + SANS + '" font-size="14" fill="#3b4558">' + t(SHARE_CARD_FOOTER, scrub) + "</text>");
+  if (opts.watermark) {
+    parts.push('<text class="pt-free-watermark" x="' + (W - pad) + '" y="' + (y + 30) + '" text-anchor="end" font-family="' + SANS + '" font-size="11" fill="#9aa3b2" opacity="0.85">' + t(SHARE_CARD_FREE_WATERMARK, scrub) + "</text>");
+  }
   const H = y + 48;
 
   const svg =

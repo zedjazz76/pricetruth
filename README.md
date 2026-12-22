@@ -1,4 +1,4 @@
-# PriceTruth (INV-024) — Stage 7 PoC (Milestones 1–4)
+# PriceTruth (INV-024)
 
 100% local, zero-affiliate, zero-telemetry Manifest V3 extension (TypeScript) that audits checkout
 drip fees, UI-vs-payload recurring subscription traps, and fabricated urgency countdown timers.
@@ -39,6 +39,48 @@ and a local 25-fixture checkout harness with ground-truth labels.
   tokens, card numbers and masked/last-4 patterns, and buyer names (explicit list, structural labels such as
   "Bill to:", "Ship to:", "Customer:", "Hello,", "Signed in as", and names discovered from buyer blocks).
   Output is XML/HTML-escaped.
+
+## Free vs. Pro (offline Ed25519 licensing)
+
+| | Free | Pro ($14.99 one-time, lifetime) |
+|---|---|---|
+| Live Drip-Fee Ratio badge, fee breakdown | yes | yes |
+| Subscription-trap and fake-timer alerts | yes | yes |
+| Local Savings Ledger view | yes | yes |
+| Share Drip-Fee Card | yes (subtle `pricetruth.org · Free` watermark) | yes (clean, no watermark) |
+| FTC / chargeback SHA-256 evidence bundle | 1 free bundle | unlimited |
+| Savings Ledger CSV/JSON export | – | yes |
+
+Pro license keys have the form `PTPRO-<base64url payload>.<base64url Ed25519 signature>`, where the
+payload is `{"v":1,"tier":"pro","id":"<12 hex>"}` (no personal data, so keys can be pre-generated in bulk
+for a storefront such as Gumroad). `src/shared/license.ts` verifies the signature with the browser's
+native Web Crypto Ed25519 implementation against the public key embedded in
+`src/shared/license_public_key.ts`. Verification is 100% offline: no activation server and no license
+pings, so `connect-src 'none'` stays intact. The stored key (`chrome.storage.local` → `pt_pro_license`)
+is re-verified every time the popup loads, so tampered storage falls back to Free. The
+"Get Lifetime Key" link is an ordinary `<a target="_blank">` that opens the checkout page in a new tab.
+
+The Ed25519 **private** signing key and generated key batches live outside the repository
+(default `/workspace/pricetruth-keys/`) and must never be committed.
+
+```bash
+node scripts/generate_license_key.mjs --count 500 --out /workspace/pricetruth-keys/gumroad_keys_batch1.txt
+node scripts/generate_license_key.mjs --verify /workspace/pricetruth-keys/gumroad_keys_batch1.txt
+```
+
+## Browsers and store packages
+
+Offline Ed25519 verification needs native Web Crypto Ed25519: Chrome/Edge >= 137 and Firefox >= 129
+(`minimum_chrome_version: 137`, Firefox `strict_min_version: 129.0`).
+
+```bash
+npm run build:prod       # production build -> dist-prod/ (content scripts on https://*/* + http://*/*)
+npm run package:dogfood  # unpacked dogfood zip with a single top-level folder
+npm run package:stores   # store-packages/: chrome, edge, firefox zips (flat root) + firefox source zip for AMO
+```
+
+See `store-submission/LISTING.md` for store listing copy and permission justifications, `PRIVACY.md`
+for the privacy policy and `LICENSE` for the MIT license.
 
 ## Requirements
 
@@ -141,4 +183,4 @@ ORD-992841, 4111-xxxx-xxxx-1111.
 
 ## License
 
-MIT. All dependencies are MIT / Apache-2.0 / ISC / BSD (see `npm run licenses`).
+MIT (see `LICENSE`, Copyright 2026 Robert Dunn). All dependencies are MIT / Apache-2.0 / ISC / BSD (see `npm run licenses`).

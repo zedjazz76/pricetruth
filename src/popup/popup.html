@@ -8,7 +8,10 @@
   </head>
   <body>
     <main>
-      <h1>PriceTruth</h1>
+      <div class="title-row">
+        <h1>PriceTruth</h1>
+        <span id="pt-tier-badge" class="tier-badge free" title="License tier">Free</span>
+      </div>
       <p class="tagline">Local checkout auditor &middot; zero telemetry &middot; zero affiliate links</p>
 
       <section id="pt-funnel" class="funnel" aria-live="polite">
@@ -72,6 +75,10 @@
           <dt>Avoided recurring</dt><dd id="pt-ledger-recurring">$0.00</dd>
           <dt>Entries</dt><dd id="pt-ledger-count">0</dd>
         </dl>
+        <div class="btn-row ledger-export">
+          <button id="pt-ledger-csv" type="button">Export CSV (Pro)</button>
+          <button id="pt-ledger-json" type="button">Export JSON (Pro)</button>
+        </div>
         <ul id="pt-ledger-list" class="ledger-list"></ul>
         <p id="pt-ledger-status" class="note"></p>
       </section>
@@ -83,7 +90,29 @@
           <button id="pt-evidence-json" type="button">Download JSON Bundle</button>
         </div>
         <p class="note">SHA-256: <code id="pt-evidence-hash">&ndash;</code></p>
+        <p id="pt-evidence-quota" class="note">Free: 1 evidence bundle included.</p>
         <p id="pt-evidence-status" class="note"></p>
+      </section>
+
+      <section id="pt-pro" class="panel pro-panel">
+        <details id="pt-pro-details">
+          <summary><span class="panel-title">PriceTruth Pro</span> <span id="pt-pro-summary" class="note-inline">Unlock Pro ($14.99 lifetime)</span></summary>
+          <p class="note">Pro unlocks unlimited SHA-256 evidence bundles, clean Share Drip-Fee Cards (no watermark) and full Savings Ledger CSV/JSON export. Everything else stays free.</p>
+          <p class="note">License keys are verified <strong>offline</strong> with an Ed25519 signature check. PriceTruth never contacts a license server.</p>
+          <div id="pt-pro-activate-row">
+            <p class="note"><a id="pt-pro-buy" href="https://pricetruth.gumroad.com/l/pricetruth-pro" target="_blank" rel="noopener noreferrer">Get Lifetime Key</a></p>
+            <label class="note" for="pt-pro-key">Paste PTPRO-&hellip; license key</label>
+            <div class="btn-row key-row">
+              <input id="pt-pro-key" type="text" spellcheck="false" autocomplete="off" placeholder="PTPRO-&hellip;" />
+              <button id="pt-pro-activate" type="button">Activate Offline</button>
+            </div>
+          </div>
+          <div id="pt-pro-active-row" hidden>
+            <p class="note">Pro active &middot; license <code id="pt-pro-license-id">&ndash;</code></p>
+            <div class="btn-row"><button id="pt-pro-deactivate" type="button">Deactivate</button></div>
+          </div>
+          <p id="pt-pro-status" class="note" role="status"></p>
+        </details>
       </section>
 
       <dl>

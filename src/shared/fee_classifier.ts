@@ -86,15 +86,9 @@ export function classifyLineItem(label: string, _amountCents?: number | null, op
     return { label, normalized, category: opts.kindHint, junk: isJunkCategory(opts.kindHint), classifiedBy: "hint." + opts.kindHint };
   }
   // Unmatched labels that talk about a fee/charge are treated as junk drip fees (conservative for the consumer);
-  // multi-word product names are items; anything else is unknown.
+  // all other unmatched non-fee/non-charge labels default directly to "unknown".
   if (FEE_WORDS.test(normalized)) {
     return { label, normalized, category: "junk_fee", junk: true, classifiedBy: "fallback.fee_word" };
-  }
-  if (normalized && !/\d/.test(normalized) && normalized.split(" ").length >= 2 && !/\bline\b/.test(normalized)) {
-    return { label, normalized, category: "item", junk: false, classifiedBy: "fallback.product_name" };
-  }
-  if (normalized.split(" ").length >= 3) {
-    return { label, normalized, category: "item", junk: false, classifiedBy: "fallback.product_name" };
   }
   return { label, normalized, category: "unknown", junk: false, classifiedBy: "fallback.unknown" };
 }

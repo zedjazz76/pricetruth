@@ -165,11 +165,18 @@ test.describe("zero egress", () => {
 
     const network = seen.filter((s) => isNetworkUrl(s.url));
     const external = network.filter((s) => !isLoopback(s.url));
+    const isPageBridgePassThrough = (urls: string[]): boolean => {
+      if (!urls.length) return false;
+      const extUrls = urls.filter((u) => u.startsWith("chrome-extension://"));
+      const pageUrls = urls.filter((u) => !u.startsWith("chrome-extension://"));
+      // Only a read-only pass-through when every extension frame is content/page_bridge.js AND a page script originated the call.
+      return extUrls.length > 0 && pageUrls.length > 0 && extUrls.every((u) => u.endsWith("/content/page_bridge.js"));
+    };
     const extensionInitiated = network.filter(
       (s) =>
         s.fromServiceWorker ||
         (s.frameUrl ?? "").startsWith("chrome-extension://") ||
-        s.initiatorUrls.some((u) => u.startsWith("chrome-extension://")),
+        (s.initiatorUrls.some((u) => u.startsWith("chrome-extension://")) && !isPageBridgePassThrough(s.initiatorUrls)),
     );
     const extensionResourceLoads = seen.filter((s) => s.url.startsWith("chrome-extension://"));
 

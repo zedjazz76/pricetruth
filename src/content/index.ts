@@ -5,6 +5,8 @@
  */
 import { isPaymentFrame, isSensitivePaymentElement, isPaymentIframeElement, shouldExitFrame } from "../shared/payment_boundary";
 import { startPriceObserver } from "./price_observer";
+import { startConsentAuditor } from "./consent_auditor";
+import { startUrgencyVerifier } from "./urgency_verifier";
 
 export { isPaymentFrame, isSensitivePaymentElement, isPaymentIframeElement, shouldExitFrame };
 
@@ -51,6 +53,16 @@ export function main(): void {
   // early exit above, and skips every element for which isSensitivePaymentElement / isPaymentIframeElement is true.
   try {
     startPriceObserver();
+  } catch {
+    /* never interfere with the checkout page */
+  }
+  try {
+    startConsentAuditor();
+  } catch {
+    /* never interfere with the checkout page */
+  }
+  try {
+    startUrgencyVerifier();
   } catch {
     /* never interfere with the checkout page */
   }

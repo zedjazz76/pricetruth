@@ -110,6 +110,8 @@ export interface CheckoutSession {
   advertisedSource?: AdvertisedSource | null;
   /** Per-step observer overhead samples (ms). */
   overheadSamplesMs?: number[];
+  /** Latest deterministic urgency-timer verdict observed in this flow, if any. */
+  timerVerdict?: TimerVerdict | null;
 }
 
 export interface BadgeState {
@@ -155,7 +157,16 @@ export type RuntimeMessage =
   | { type: "PT_CONTENT_ACTIVE"; frameUrl: string; isTopFrame: boolean }
   | { type: "PT_GET_STATUS" }
   | { type: "PT_STAGE_SNAPSHOT"; snapshot: StageSnapshot }
-  | { type: "PT_GET_SESSION"; tabId?: number };
+  | { type: "PT_GET_SESSION"; tabId?: number }
+  | {
+      type: "PT_TRAP_FINDINGS";
+      origin: string;
+      path: string;
+      stage: CheckoutStage;
+      fixtureId: string | null;
+      findings: TrapFinding[];
+      timerVerdict?: TimerVerdict | null;
+    };
 
 export interface ExtensionStatus {
   version: string;

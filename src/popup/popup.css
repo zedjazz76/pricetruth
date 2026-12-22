@@ -23,3 +23,41 @@ dd { margin: 0; }
 .lines th, .lines td { text-align: left; padding: 2px 4px; border-bottom: 1px solid rgba(127,127,127,.25); }
 .lines td:nth-child(2) { text-align: right; font-variant-numeric: tabular-nums; }
 .lines tr.cat-junk_fee td { color: #b42318; font-weight: 600; }
+.traps {
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid #d8dee4;
+  border-radius: 6px;
+  background: #f9fafb;
+}
+.traps-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.traps-title {
+  font-weight: 700;
+  font-size: 12px;
+}
+.timer-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.timer-pill.fake { background: #fee4e2; color: #b42318; }
+.timer-pill.server { background: #dcfce7; color: #166534; }
+.timer-pill.indeterminate { background: #fef3c7; color: #92400e; }
+.trap-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+}
+.trap-list li {
+  margin: 4px 0;
+}
+.trap-list li.kind-recurring_payload_mismatch { color: #b42318; font-weight: 600; }
+.trap-list li.kind-prechecked_addon { color: #b54708; font-weight: 600; }
+.trap-list li.kind-fake_urgency_timer { color: #b54708; font-weight: 600; }

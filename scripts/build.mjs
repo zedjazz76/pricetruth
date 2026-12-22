@@ -23,6 +23,7 @@ const common = {
 };
 
 await build({ ...common, entryPoints: [join(root, "src/background/service_worker.ts")], outfile: join(dist, "background/service_worker.js") });
+await build({ ...common, entryPoints: [join(root, "src/content/page_bridge.ts")], outfile: join(dist, "content/page_bridge.js") });
 await build({ ...common, entryPoints: [join(root, "src/content/index.ts")], outfile: join(dist, "content/index.js") });
 await build({ ...common, entryPoints: [join(root, "src/popup/popup.ts")], outfile: join(dist, "popup/popup.js") });
 

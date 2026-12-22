@@ -2,7 +2,7 @@
  * PriceTruth popup - status view + live Drip-Fee Ratio breakdown (Milestone 2).
  * Uses chrome.runtime messaging only; no network; renders with textContent only (no HTML injection).
  */
-import type { BadgeState, CheckoutSession, ExtensionStatus, FeeCategory } from "../shared/types";
+import type { BadgeState, CheckoutSession, ExtensionStatus, FeeCategory, TimerVerdict } from "../shared/types";
 
 function set(id: string, text: string): void {
   const el = document.getElementById(id);
@@ -30,6 +30,12 @@ const CATEGORY_LABEL: Record<FeeCategory, string> = {
 
 const STAGE_ORDER = ["product", "cart", "shipping", "review"];
 
+const TIMER_VERDICT_LABEL: Record<TimerVerdict, { text: string; cls: string }> = {
+  verified_fake_client_reset: { text: "Verified Fake (Client-Reset)", cls: "fake" },
+  server_backed: { text: "Server-Backed", cls: "server" },
+  indeterminate: { text: "Timer Indeterminate", cls: "indeterminate" },
+};
+
 function renderSession(session: CheckoutSession | null, badge: BadgeState | undefined): void {
   const ratio = document.getElementById("pt-ratio");
   if (!session) {
@@ -40,16 +46,20 @@ function renderSession(session: CheckoutSession | null, badge: BadgeState | unde
     set("pt-session-note", "No checkout observed on this tab yet.");
     return;
   }
-  const alert = badge?.alert ?? session.junkFeesCents > 0;
+  const hasDrip = session.junkFeesCents > 0;
+  const nonDripCount = session.findings.filter((f) => f.kind !== "drip_fee").length;
+  const alert = badge?.alert ?? (hasDrip || nonDripCount > 0);
   if (ratio) {
-    ratio.textContent = alert ? "+" + session.dripFeeRatioPct + "%" : "0%";
-    ratio.className = "ratio " + (alert ? (session.dripFeeRatioPct >= 20 ? "bad" : "warn") : "clean");
+    ratio.textContent = hasDrip ? "+" + session.dripFeeRatioPct + "%" : nonDripCount > 0 ? "!" : "0%";
+    ratio.className = "ratio " + (hasDrip ? (session.dripFeeRatioPct >= 20 ? "bad" : "warn") : nonDripCount > 0 ? "bad" : "clean");
   }
   set(
     "pt-session-note",
-    alert
+    hasDrip
       ? "Junk drip fees detected: +" + money(session.junkFeesCents) + " over the advertised price."
-      : "No junk drip fees detected (taxes, deposits and shipping excluded).",
+      : nonDripCount > 0
+        ? "Checkout trap alert: " + nonDripCount + " consent/urgency finding(s) detected."
+        : "No junk drip fees detected (taxes, deposits and shipping excluded).",
   );
   const reached = STAGE_ORDER.indexOf(session.stage);
   const seen = new Set(session.steps.map((s) => s.stage as string));
@@ -78,6 +88,29 @@ function renderSession(session: CheckoutSession | null, badge: BadgeState | unde
       tbody.appendChild(tr);
     }
     table.hidden = session.lineItems.length === 0;
+  }
+
+  const trapsSection = document.getElementById("pt-traps");
+  const trapList = document.getElementById("pt-trap-list");
+  const timerPill = document.getElementById("pt-timer-verdict");
+  const nonDripFindings = session.findings.filter((f) => f.kind !== "drip_fee");
+  if (trapsSection && trapList && timerPill) {
+    trapList.replaceChildren();
+    for (const f of nonDripFindings) {
+      const li = document.createElement("li");
+      li.className = "kind-" + f.kind;
+      li.textContent = f.summary;
+      trapList.appendChild(li);
+    }
+    if (session.timerVerdict) {
+      const meta = TIMER_VERDICT_LABEL[session.timerVerdict];
+      timerPill.textContent = meta.text;
+      timerPill.className = "timer-pill " + meta.cls;
+      timerPill.hidden = false;
+    } else {
+      timerPill.hidden = true;
+    }
+    trapsSection.hidden = nonDripFindings.length === 0 && !session.timerVerdict;
   }
 }
 

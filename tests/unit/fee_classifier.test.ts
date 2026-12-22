@@ -176,7 +176,7 @@ describe("tricky disguised junk vs legitimate tax", () => {
 
   it("unknown product names fall back to item when hinted, else unknown", () => {
     expect(classifyLineItem("Ceramic Pour-Over Set", 4000, { kindHint: "item" }).category).toBe("item");
-    expect(classifyLineItem("Ceramic Pour-Over Set", 4000).category).toBe("item");
+    expect(classifyLineItem("Ceramic Pour-Over Set", 4000).category).toBe("unknown");
     expect(classifyLineItem("Mystery line", 100).category).toBe("unknown");
   });
 

@@ -2,7 +2,7 @@
  * Pure checkout-funnel state machine (Milestone 2): product -> cart -> shipping -> review.
  * No chrome APIs here so it is unit-testable; the service worker handles persistence and badges.
  */
-import type { BadgeState, CheckoutSession, CheckoutStage, FeeLineItem, PriceStep, StageSnapshot } from "./types";
+import type { BadgeState, CheckoutSession, CheckoutStage, FeeLineItem, PriceStep, StageSnapshot, TimerVerdict, TrapFinding } from "./types";
 import { classifyLineItem } from "./fee_classifier";
 
 export const STAGE_ORDER: CheckoutStage[] = ["product", "cart", "shipping", "review"];
@@ -36,6 +36,7 @@ export function emptySession(tabId: number, origin: string, now: number, fixture
     tabId,
     advertisedSource: null,
     overheadSamplesMs: [],
+    timerVerdict: null,
   };
 }
 
@@ -165,6 +166,66 @@ export function applySnapshot(prev: CheckoutSession | null, snap: StageSnapshot,
   return s;
 }
 
+export interface TrapFindingsUpdate {
+  origin: string;
+  path: string;
+  stage: CheckoutStage;
+  fixtureId: string | null;
+  findings: TrapFinding[];
+  timerVerdict?: TimerVerdict | null;
+  observedAt?: number;
+}
+
+export function applyTrapFindings(
+  prev: CheckoutSession | null,
+  update: TrapFindingsUpdate,
+  tabId = prev?.tabId ?? -1,
+): CheckoutSession {
+  const now = update.observedAt || Date.now();
+  const key = update.fixtureId ?? (/^\/fixtures\/([a-z0-9-]+)/i.exec(update.path)?.[1] ?? null);
+  const startNew =
+    !prev ||
+    prev.origin !== update.origin ||
+    (Boolean(key) && Boolean(prev.fixtureId) && key !== prev.fixtureId);
+
+  const s: CheckoutSession = startNew
+    ? emptySession(tabId, update.origin, now, key)
+    : {
+        ...prev!,
+        steps: [...prev!.steps],
+        lineItems: [...prev!.lineItems],
+        findings: [...prev!.findings],
+        overheadSamplesMs: [...(prev!.overheadSamplesMs ?? [])],
+      };
+
+  if (!s.fixtureId && key) s.fixtureId = key;
+  s.updatedAt = now;
+
+  // Merge findings deterministically by id (or kind+summary fallback) without dropping other kinds.
+  const byKey = new Map<string, TrapFinding>();
+  for (const f of s.findings) {
+    byKey.set(f.id || f.kind + ":" + f.summary, f);
+  }
+  for (const f of update.findings) {
+    byKey.set(f.id || f.kind + ":" + f.summary, f);
+  }
+  s.findings = Array.from(byKey.values());
+
+  // Update timerVerdict: never downgrade a deterministic verdict to indeterminate within the same flow.
+  if (update.timerVerdict !== undefined && update.timerVerdict !== null) {
+    const existing = s.timerVerdict;
+    const isDeterministic = (v: TimerVerdict | null | undefined) =>
+      v === "verified_fake_client_reset" || v === "server_backed";
+    if (!isDeterministic(existing) || isDeterministic(update.timerVerdict)) {
+      // verified_fake_client_reset takes precedence if observed in the same flow.
+      if (existing !== "verified_fake_client_reset" || update.timerVerdict === "verified_fake_client_reset") {
+        s.timerVerdict = update.timerVerdict;
+      }
+    }
+  }
+  return s;
+}
+
 export function badgeFor(s: CheckoutSession | null): BadgeState {
   if (!s) return { text: "", color: BADGE_CLEAN, alert: false };
   if (s.junkFeesCents > 0) {
@@ -172,6 +233,16 @@ export function badgeFor(s: CheckoutSession | null): BadgeState {
     const text = "+" + (Number.isInteger(r) ? String(r) : r.toFixed(1)) + "%";
     return { text, color: r >= 20 ? BADGE_RED : BADGE_AMBER, alert: true };
   }
-  if (s.steps.length === 0) return { text: "", color: BADGE_CLEAN, alert: false };
+  const hasRecurringTrap = s.findings.some((f) => f.kind === "recurring_payload_mismatch");
+  if (hasRecurringTrap) {
+    return { text: "!", color: BADGE_RED, alert: true };
+  }
+  const hasOtherTrap = s.findings.some(
+    (f) => f.kind === "prechecked_addon" || f.kind === "fake_urgency_timer",
+  );
+  if (hasOtherTrap) {
+    return { text: "!", color: BADGE_AMBER, alert: true };
+  }
+  if (s.steps.length === 0 && !s.timerVerdict) return { text: "", color: BADGE_CLEAN, alert: false };
   return { text: "0%", color: BADGE_CLEAN, alert: false };
 }

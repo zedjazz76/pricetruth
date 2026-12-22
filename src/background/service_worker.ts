@@ -8,7 +8,7 @@
  * price captured on the product page is never lost when the MV3 service worker is suspended.
  */
 import type { CheckoutSession, ExtensionStatus, RuntimeMessage, StageSnapshot } from "../shared/types";
-import { applySnapshot, badgeFor } from "../shared/funnel_state";
+import { applySnapshot, applyTrapFindings, badgeFor } from "../shared/funnel_state";
 
 const ACTIVE_KEY = "pt_active_tabs";
 const TAB_PREFIX = "pt_session_tab_";
@@ -116,6 +116,35 @@ function enqueue<T>(tabId: number, fn: () => Promise<T>): Promise<T> {
   return next;
 }
 
+async function handleTrapFindings(
+  tabId: number,
+  msg: Extract<RuntimeMessage, { type: "PT_TRAP_FINDINGS" }>,
+): Promise<CheckoutSession> {
+  let prev = await loadTabSession(tabId);
+  if (!prev) {
+    const o = await loadOriginSession(msg.origin);
+    if (o && o.origin === msg.origin && (!msg.fixtureId || !o.fixtureId || o.fixtureId === msg.fixtureId)) {
+      prev = o;
+    }
+  }
+  const next = applyTrapFindings(
+    prev,
+    {
+      origin: msg.origin,
+      path: msg.path,
+      stage: msg.stage,
+      fixtureId: msg.fixtureId,
+      findings: msg.findings,
+      timerVerdict: msg.timerVerdict,
+      observedAt: Date.now(),
+    },
+    tabId,
+  );
+  await saveSession(tabId, next);
+  await updateBadge(tabId, next);
+  return next;
+}
+
 async function handleSnapshot(tabId: number, snap: StageSnapshot): Promise<CheckoutSession> {
   let prev = await loadTabSession(tabId);
   if (!prev && snap.stage !== "product") {
@@ -162,6 +191,12 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse)
     void enqueue(tabId, () => handleSnapshot(tabId, msg.snapshot));
     return false;
   }
+  if (msg.type === "PT_TRAP_FINDINGS") {
+    const tabId = sender.tab?.id;
+    if (tabId === undefined || !sender.tab || sender.frameId !== 0 || !Array.isArray(msg.findings)) return false;
+    void enqueue(tabId, () => handleTrapFindings(tabId, msg));
+    return false;
+  }
   if (msg.type === "PT_GET_SESSION") {
     void (async () => {
       const tabId = msg.tabId ?? (await activeTabId());
@@ -174,7 +209,7 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse)
     void readActive().then((activeTabs) => {
       const status: ExtensionStatus = {
         version: chrome.runtime.getManifest().version,
-        milestone: "M2",
+        milestone: "M3",
         zeroEgress: true,
         activeTabs,
       };

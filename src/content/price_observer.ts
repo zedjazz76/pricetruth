@@ -52,7 +52,7 @@ export function collectElements(root: Document | ShadowRoot | Element = document
     }
     for (const c of Array.from(node.children)) visit(c);
   };
-  const children = root instanceof Document ? (root.documentElement ? [root.documentElement] : []) : Array.from(root.children);
+  const children = typeof Document !== "undefined" && root instanceof Document ? (root.documentElement ? [root.documentElement] : []) : Array.from(root.children);
   for (const c of children) visit(c);
   return out;
 }

@@ -3,6 +3,10 @@
 Ready-to-paste copy for the Chrome Web Store, Microsoft Edge Add-ons and Firefox Add-ons (AMO).
 Packages are produced by `npm run package:stores` into `store-packages/`.
 
+- Source / homepage URL: https://github.com/zedjazz76/pricetruth
+- Privacy policy URL: https://github.com/zedjazz76/pricetruth/blob/master/PRIVACY.md
+- Pro checkout ("Get Lifetime Key"): https://zedjazz.gumroad.com/l/pricetruth-pro
+
 | Store | Upload |
 |---|---|
 | Chrome Web Store | `store-packages/pricetruth-chrome-v0.1.0.zip` |
@@ -72,7 +76,7 @@ PriceTruth has one purpose: to audit online checkout pages and inform the shoppe
 
 **This extension collects zero user data.**
 
-- Chrome Web Store "Privacy practices": certify that the extension does not collect or use any of the listed data types (personally identifiable information, health, financial and payment information, authentication, personal communications, location, web history, user activity, website content). Tick all three Limited Use certifications. Privacy policy: link to `PRIVACY.md` in the public repository (or a hosted copy).
+- Chrome Web Store "Privacy practices": certify that the extension does not collect or use any of the listed data types (personally identifiable information, health, financial and payment information, authentication, personal communications, location, web history, user activity, website content). Tick all three Limited Use certifications. Privacy policy URL: https://github.com/zedjazz76/pricetruth/blob/master/PRIVACY.md
 - Edge Add-ons: no data collection; privacy policy URL as above.
 - Firefox AMO: manifest declares `browser_specific_settings.gecko.data_collection_permissions.required = ["none"]`.
 

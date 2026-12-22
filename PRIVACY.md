@@ -2,6 +2,8 @@
 
 _Last updated: December 22, 2026_
 
+Canonical URL of this policy: https://github.com/zedjazz76/pricetruth/blob/master/PRIVACY.md
+
 **Short version: PriceTruth collects no user data, sends nothing anywhere, and has no telemetry, analytics, ads or affiliate links.**
 
 ## What PriceTruth does

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>PriceTruth — See the Real Checkout Price Before You Pay</title>
+  <meta name="description" content="PriceTruth is a 100% local, zero-affiliate, zero-telemetry open-source browser extension that shows hidden checkout drip fees, subscription traps and fake countdown timers before you pay.">
+  <meta name="theme-color" content="#0b1a2b">
+  <link rel="icon" type="image/png" href="assets/logo-300x300.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top">
+        <img src="assets/logo-300x300.png" alt="" width="36" height="36">
+        <span>PriceTruth</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#pricing">Free vs Pro</a>
+        <a class="nav-gh" href="https://github.com/zedjazz76/pricetruth" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot"></span> Open source · MIT license · MV3 for Chrome, Edge &amp; Firefox</p>
+          <h1>See the Real Checkout Price Before You Pay</h1>
+          <p class="lead">PriceTruth is a 100% local, zero-affiliate, zero-telemetry open-source browser extension. It tracks hidden drip fees across every checkout step, flags subscription traps and verifies fake countdown timers, all without sending a single byte anywhere.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/zedjazz76/pricetruth" rel="noopener">View on GitHub</a>
+            <a class="btn btn-accent" href="https://zedjazz.gumroad.com/l/pricetruth-pro" rel="noopener noreferrer">Get Pro · $14.99 one-time</a>
+          </div>
+          <div class="stores" aria-label="Browser store status">
+            <p class="stores-label">Official store listings are in review. Until approval, install from the source on GitHub:</p>
+            <ul class="pills">
+              <li><a class="pill" href="https://github.com/zedjazz76/pricetruth#load-unpacked" rel="noopener"><span class="pill-dot"></span>Chrome — In Review</a></li>
+              <li><a class="pill" href="https://github.com/zedjazz76/pricetruth#load-unpacked" rel="noopener"><span class="pill-dot"></span>Edge — In Review</a></li>
+              <li><a class="pill" href="https://github.com/zedjazz76/pricetruth#load-unpacked" rel="noopener"><span class="pill-dot"></span>Firefox — In Review</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="hero-visual">
+          <img src="assets/screenshot-1-drip-fee.png" alt="PriceTruth popup on a ticket checkout showing a +39.6% Drip-Fee Ratio and an itemized list of junk fees" width="1280" height="800" fetchpriority="high">
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">The drip-fee problem</p>
+          <h2>The price you saw is rarely the price you pay</h2>
+          <p>Fees get added one checkout step at a time. PriceTruth keeps a running ledger so the real total is never a surprise.</p>
+        </div>
+
+        <div class="compare" role="group" aria-label="Example: $49.00 listed price becomes $74.85 at checkout">
+          <div class="compare-side">
+            <span class="compare-label">Listed price</span>
+            <span class="compare-amount">$49.00</span>
+            <div class="bar" aria-hidden="true"><span class="seg seg-item seg-full"></span></div>
+            <span class="compare-note">Item price on the product page</span>
+          </div>
+          <div class="compare-arrow" aria-hidden="true">→</div>
+          <div class="compare-side">
+            <span class="compare-label">Checkout price</span>
+            <span class="compare-amount amount-alert">$74.85</span>
+            <div class="bar" aria-hidden="true">
+              <span class="seg seg-item seg-listed"></span>
+              <span class="seg seg-fee seg-fees"></span>
+            </div>
+            <ul class="legend">
+              <li><span class="swatch sw-item"></span>Item $49.00</li>
+              <li><span class="swatch sw-fee"></span>Junk fees $25.85</li>
+            </ul>
+          </div>
+          <div class="compare-delta">
+            <span class="delta-value">+52.8%</span>
+            <span class="delta-label">drip fees</span>
+            <span class="delta-note">Sales tax and shipping are kept separate and never counted as junk fees.</span>
+          </div>
+        </div>
+
+        <div class="cards">
+          <article class="card">
+            <div class="icon" aria-hidden="true">$</div>
+            <h3>Checkout Drip-Fee Ledger</h3>
+            <p>Follows the price from product page to cart, shipping and review. Shows a live Drip-Fee Ratio and a full fee breakdown, separating legitimate sales tax, deposits and shipping from junk fees, and flags pre-checked add-ons.</p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true">↻</div>
+            <h3>Subscription &amp; Auto-Renewal Trap Detector</h3>
+            <p>Compares what the page tells you with what the checkout data actually sends. If the page says “one-time purchase” but the payload sets up a recurring, auto-renewing charge, PriceTruth warns you before you pay.</p>
+          </article>
+          <article class="card">
+            <div class="icon" aria-hidden="true">⏱</div>
+            <h3>Deterministic Fake-Urgency Verifier</h3>
+            <p>Checks countdown timers with repeatable rules. A timer that resets when you reload the page is reported as <em>Verified Fake (Client-Reset)</em>, so pressure tactics lose their power.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="screenshots">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">Screenshots</p>
+          <h2>What you see at checkout</h2>
+          <p>Shown on local demo checkouts. PriceTruth is a read-only auditor: it informs you, and you decide what to do.</p>
+        </div>
+        <div class="gallery">
+          <figure>
+            <a href="assets/screenshot-1-drip-fee.png"><img src="assets/screenshot-1-drip-fee.png" alt="Ticket checkout with the PriceTruth popup showing advertised price $120.00, current total $177.40 and $47.50 in junk drip fees (+39.6%)" width="1280" height="800"></a>
+            <figcaption><strong>Drip-Fee Ratio and fee breakdown.</strong> Facility, service and order-processing fees are itemized as junk fees; sales tax is kept separate.</figcaption>
+          </figure>
+          <figure>
+            <a href="assets/screenshot-2-traps-and-pro.png"><img src="assets/screenshot-2-traps-and-pro.png" alt="Gear checkout with PriceTruth flagging a verified fake urgency timer, a pre-checked add-on and recurring-billing mismatches, next to the Share Drip-Fee Card and Evidence Bundle panels" width="1280" height="800"></a>
+            <figcaption><strong>Traps, timers and evidence.</strong> Verified-fake timer, pre-checked add-on and UI-vs-payload subscription mismatches, plus the anonymized Share Drip-Fee Card and SHA-256 evidence bundle.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-dark" id="privacy">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">Privacy &amp; security proof</p>
+          <h2>Zero telemetry, enforced by the browser itself</h2>
+          <p>PriceTruth doesn’t ask you to trust a promise. Its own pages are locked down so the browser blocks outgoing requests.</p>
+        </div>
+        <div class="proof-grid">
+          <div class="proof">
+            <code class="proof-code">connect-src 'none'</code>
+            <h3>No network access</h3>
+            <p>The extension’s Content Security Policy blocks fetch, XMLHttpRequest, WebSocket and sendBeacon. No server, no analytics, no ads, no affiliate links.</p>
+          </div>
+          <div class="proof">
+            <span class="proof-badge">Excluded</span>
+            <h3>Never reads payment data</h3>
+            <p>Card, CVV and password inputs are never read, and the content script exits immediately inside payment-processor iframes.</p>
+          </div>
+          <div class="proof">
+            <span class="proof-badge">MIT</span>
+            <h3>Open source</h3>
+            <p>Every line is public on GitHub under the MIT license. All dependencies are MIT, Apache-2.0, ISC or BSD licensed.</p>
+          </div>
+          <div class="proof">
+            <span class="proof-badge">402 + 23</span>
+            <h3>Tested</h3>
+            <p>402 unit tests and 23 end-to-end browser tests, including zero-egress checks that confirm no external or extension-initiated requests.</p>
+          </div>
+        </div>
+        <ul class="proof-list">
+          <li>Exports are scrubbed of personal information such as emails, addresses, phone numbers, order IDs and card patterns.</li>
+          <li>No coupon testing or injection: PriceTruth never changes your cart or submits forms.</li>
+          <li>Permissions are minimal: <code>storage</code> and <code>activeTab</code>. <a href="https://github.com/zedjazz76/pricetruth/blob/master/PRIVACY.md" rel="noopener">Read the privacy policy →</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="pricing">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="kicker">Pricing</p>
+          <h2>Free core. Optional lifetime Pro.</h2>
+          <p>Every detector is free. Pro adds unlimited evidence exports and clean share cards, unlocked by a signed key that is verified offline on your device.</p>
+        </div>
+        <div class="table-wrap">
+          <table class="pricing">
+            <thead>
+              <tr>
+                <th scope="col">Feature</th>
+                <th scope="col">Free Core</th>
+                <th scope="col" class="pro-col">Lifetime Pro · $14.99 one-time</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Live Drip-Fee Ratio badge and fee breakdown</th><td class="yes">✓</td><td class="yes pro-col">✓</td></tr>
+              <tr><th scope="row">Subscription-trap and fake-timer alerts</th><td class="yes">✓</td><td class="yes pro-col">✓</td></tr>
+              <tr><th scope="row">Local Savings Ledger view</th><td class="yes">✓</td><td class="yes pro-col">✓</td></tr>
+              <tr><th scope="row">Share Drip-Fee Card (anonymized)</th><td>Yes, with a subtle Free watermark</td><td class="pro-col">Yes, clean, no watermark</td></tr>
+              <tr><th scope="row">FTC / chargeback SHA-256 evidence bundle</th><td>1 free bundle</td><td class="pro-col">Unlimited</td></tr>
+              <tr><th scope="row">Savings Ledger CSV / JSON export</th><td class="no">—</td><td class="yes pro-col">✓</td></tr>
+              <tr><th scope="row">Account or cloud license check-in</th><td class="yes">None</td><td class="yes pro-col">None — offline Ed25519 key</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pricing-cta">
+          <div>
+            <h3>PriceTruth Pro</h3>
+            <p>$14.99 one-time for a lifetime offline Ed25519 license. No account, no subscription, no license server.</p>
+          </div>
+          <a class="btn btn-accent" href="https://zedjazz.gumroad.com/l/pricetruth-pro" rel="noopener noreferrer">Get Lifetime Pro · $14.99</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div class="footer-brand">
+        <img src="assets/logo-300x300.png" alt="" width="28" height="28">
+        <span>PriceTruth</span>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://github.com/zedjazz76/pricetruth/blob/master/LICENSE" rel="noopener">MIT License</a>
+        <a href="https://github.com/zedjazz76/pricetruth/blob/master/PRIVACY.md" rel="noopener">Privacy Policy</a>
+        <a href="https://github.com/zedjazz76/pricetruth/issues" rel="noopener">Support (GitHub Issues)</a>
+        <a href="https://github.com/zedjazz76/pricetruth" rel="noopener">Source</a>
+      </nav>
+      <p class="copyright">© 2026 Robert Dunn · This page loads no fonts, scripts, analytics or third-party resources.</p>
+    </div>
+  </footer>
+</body>
+</html>

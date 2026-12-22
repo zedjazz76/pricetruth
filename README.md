@@ -6,6 +6,7 @@ drip fees, UI-vs-payload recurring subscription traps, and fabricated urgency co
 Milestone 1 delivers: MV3 scaffold with zero-egress CSP, payment-field / payment-iframe guardrails,
 and a local 25-fixture checkout harness with ground-truth labels.
 
+- **Website:** https://zedjazz76.github.io/pricetruth/
 - **Source repository:** https://github.com/zedjazz76/pricetruth
 - **Privacy policy:** https://github.com/zedjazz76/pricetruth/blob/master/PRIVACY.md
 - **PriceTruth Pro (optional lifetime license):** https://zedjazz.gumroad.com/l/pricetruth-pro

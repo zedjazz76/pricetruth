@@ -5,7 +5,9 @@
   "license": "MIT",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -14,7 +16,10 @@
     "test:e2e": "npm run build && playwright test",
     "test:all": "npm run build && npm run typecheck && vitest run && playwright test",
     "fixtures": "node fixtures/server.ts",
-    "licenses": "node scripts/license-audit.mjs"
+    "licenses": "node scripts/license-audit.mjs",
+    "build:prod": "node scripts/build.mjs --prod",
+    "package:dogfood": "node scripts/package_dogfood.mjs",
+    "icons": "python3 scripts/make_icons.py"
   },
   "dependencies": {
     "idb": "8.0.4"

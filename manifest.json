@@ -3,6 +3,11 @@
   "name": "PriceTruth",
   "version": "0.1.0",
   "description": "100% local, zero-egress checkout drip-fee, subscription-trap and fake-urgency auditor. No telemetry, no affiliate links.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "minimum_chrome_version": "111",
   "permissions": [
     "storage",
@@ -46,6 +51,11 @@
   ],
   "action": {
     "default_popup": "popup/popup.html",
-    "default_title": "PriceTruth"
+    "default_title": "PriceTruth",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   }
 }

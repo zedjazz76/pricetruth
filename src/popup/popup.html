@@ -10,6 +10,37 @@
     <main>
       <h1>PriceTruth</h1>
       <p class="tagline">Local checkout auditor &middot; zero telemetry &middot; zero affiliate links</p>
+
+      <section id="pt-funnel" class="funnel" aria-live="polite">
+        <div class="ratio-row">
+          <span class="ratio-label">Drip-Fee Ratio</span>
+          <span id="pt-ratio" class="ratio clean">&ndash;</span>
+        </div>
+        <p id="pt-session-note" class="note">No checkout observed on this tab yet.</p>
+        <ol id="pt-stages" class="stages">
+          <li data-stage="product">Product</li>
+          <li data-stage="cart">Cart</li>
+          <li data-stage="shipping">Shipping</li>
+          <li data-stage="review">Review</li>
+        </ol>
+        <dl class="breakdown">
+          <dt>Advertised price</dt>
+          <dd id="pt-advertised">&ndash;</dd>
+          <dt>Current total</dt>
+          <dd id="pt-total">&ndash;</dd>
+          <dt>Legit tax / deposits</dt>
+          <dd id="pt-tax">&ndash;</dd>
+          <dt>Shipping</dt>
+          <dd id="pt-shipping">&ndash;</dd>
+          <dt>Junk drip fees</dt>
+          <dd id="pt-junk">&ndash;</dd>
+        </dl>
+        <table id="pt-lines" class="lines" hidden>
+          <thead><tr><th>Line item</th><th>Amount</th><th>Class</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
       <dl>
         <dt>Status</dt>
         <dd id="pt-status">Loading&hellip;</dd>

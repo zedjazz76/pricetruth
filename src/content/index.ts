@@ -4,6 +4,7 @@
  * No network, no storage of page data, no access to form values.
  */
 import { isPaymentFrame, isSensitivePaymentElement, isPaymentIframeElement, shouldExitFrame } from "../shared/payment_boundary";
+import { startPriceObserver } from "./price_observer";
 
 export { isPaymentFrame, isSensitivePaymentElement, isPaymentIframeElement, shouldExitFrame };
 
@@ -46,6 +47,13 @@ export function main(): void {
   }
   markActive();
   announce();
+  // Milestone 2: multi-step price observer (top frame only). Runs strictly after the payment-frame
+  // early exit above, and skips every element for which isSensitivePaymentElement / isPaymentIframeElement is true.
+  try {
+    startPriceObserver();
+  } catch {
+    /* never interfere with the checkout page */
+  }
   // Milestone 2+ engines (price observer, consent auditor, urgency verifier) attach here,
   // and must skip any element for which isSensitivePaymentElement(el) or isPaymentIframeElement(el) is true.
 }

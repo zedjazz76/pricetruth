@@ -13,6 +13,8 @@ export type FeeCategory =
   | "discount"
   | "junk_fee"
   | "addon"
+  | "subtotal"
+  | "total"
   | "unknown";
 
 export interface FeeLineItem {
@@ -34,6 +36,36 @@ export interface PriceStep {
   subtotalCents: number | null;
   totalCents: number | null;
   lineItems: FeeLineItem[];
+  /** Wall time spent by the content-script observer producing this step (performance.now delta). */
+  observerOverheadMs?: number;
+}
+
+export type AdvertisedSource = "jsonld" | "meta" | "dom";
+
+/** Raw line item as read from the page (classification happens in the background). */
+export interface RawLineItem {
+  label: string;
+  amountCents: number;
+  /** Optional structural hint from markup (e.g. data-line-kind). */
+  kindHint?: FeeCategory;
+}
+
+/** Structured per-stage snapshot sent by the content-script price observer to the service worker. */
+export interface StageSnapshot {
+  stage: CheckoutStage;
+  origin: string;
+  /** Path only (query strings / fragments are dropped to avoid persisting tokens). */
+  path: string;
+  /** Fixture id when running against the local harness (data-fixture), else null. */
+  fixtureId: string | null;
+  advertisedPriceCents: number | null;
+  advertisedSource: AdvertisedSource | null;
+  subtotalCents: number | null;
+  totalCents: number | null;
+  lines: RawLineItem[];
+  observerOverheadMs: number;
+  observedAt: number;
+  isTopFrame: boolean;
 }
 
 export type TrapKind =
@@ -72,6 +104,18 @@ export interface CheckoutSession {
   steps: PriceStep[];
   lineItems: FeeLineItem[];
   findings: TrapFinding[];
+  /** Local fixture id / flow key used to detect the start of a new checkout flow. */
+  fixtureId?: string | null;
+  tabId?: number;
+  advertisedSource?: AdvertisedSource | null;
+  /** Per-step observer overhead samples (ms). */
+  overheadSamplesMs?: number[];
+}
+
+export interface BadgeState {
+  text: string;
+  color: string;
+  alert: boolean;
 }
 
 export interface ShareCardLine {
@@ -109,7 +153,9 @@ export interface SavingsLedgerEntry {
 /** Messages exchanged between content script, service worker and popup (local runtime messaging only). */
 export type RuntimeMessage =
   | { type: "PT_CONTENT_ACTIVE"; frameUrl: string; isTopFrame: boolean }
-  | { type: "PT_GET_STATUS" };
+  | { type: "PT_GET_STATUS" }
+  | { type: "PT_STAGE_SNAPSHOT"; snapshot: StageSnapshot }
+  | { type: "PT_GET_SESSION"; tabId?: number };
 
 export interface ExtensionStatus {
   version: string;

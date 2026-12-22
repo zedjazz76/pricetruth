@@ -1,10 +1,18 @@
 /**
- * PriceTruth MV3 service worker - Milestone 1 coordinator stub.
- * Local chrome.runtime / chrome.storage.session only. No fetch, no WebSocket, no external messaging.
+ * PriceTruth MV3 service worker.
+ * Milestone 1: liveness / status. Milestone 2: checkout funnel state machine coordinator + live Drip-Fee Ratio badge.
+ * Local chrome.runtime / chrome.storage only. No fetch, no WebSocket, no external messaging.
+ *
+ * Persistence: per-tab sessions are written to chrome.storage.session (survives SW restarts within a browser
+ * session) and mirrored to chrome.storage.local keyed by origin (survives browser restarts), so the advertised
+ * price captured on the product page is never lost when the MV3 service worker is suspended.
  */
-import type { ExtensionStatus, RuntimeMessage } from "../shared/types";
+import type { CheckoutSession, ExtensionStatus, RuntimeMessage, StageSnapshot } from "../shared/types";
+import { applySnapshot, badgeFor } from "../shared/funnel_state";
 
 const ACTIVE_KEY = "pt_active_tabs";
+const TAB_PREFIX = "pt_session_tab_";
+const ORIGIN_PREFIX = "pt_session_origin_";
 
 async function readActive(): Promise<number[]> {
   try {
@@ -24,8 +32,122 @@ async function markTabActive(tabId: number): Promise<void> {
   }
 }
 
+// ---------------------------------------------------------------- session persistence
+
+async function loadTabSession(tabId: number): Promise<CheckoutSession | null> {
+  const key = TAB_PREFIX + tabId;
+  try {
+    const s = await chrome.storage.session.get(key);
+    if (s[key]) return s[key] as CheckoutSession;
+  } catch {
+    /* ignore */
+  }
+  try {
+    const l = await chrome.storage.local.get(key);
+    if (l[key]) return l[key] as CheckoutSession;
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+async function loadOriginSession(origin: string): Promise<CheckoutSession | null> {
+  try {
+    const l = await chrome.storage.local.get(ORIGIN_PREFIX + origin);
+    return (l[ORIGIN_PREFIX + origin] as CheckoutSession | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function saveSession(tabId: number, s: CheckoutSession): Promise<void> {
+  const key = TAB_PREFIX + tabId;
+  try {
+    await chrome.storage.session.set({ [key]: s });
+  } catch {
+    /* ignore */
+  }
+  try {
+    await chrome.storage.local.set({ [key]: s, [ORIGIN_PREFIX + s.origin]: s });
+  } catch {
+    /* ignore */
+  }
+}
+
+async function clearTabSession(tabId: number): Promise<void> {
+  const key = TAB_PREFIX + tabId;
+  try {
+    await chrome.storage.session.remove(key);
+  } catch {
+    /* ignore */
+  }
+  try {
+    await chrome.storage.local.remove(key);
+  } catch {
+    /* ignore */
+  }
+}
+
+// ---------------------------------------------------------------- badge
+
+async function updateBadge(tabId: number, s: CheckoutSession | null): Promise<void> {
+  const b = badgeFor(s);
+  try {
+    await chrome.action.setBadgeText({ tabId, text: b.text });
+    await chrome.action.setBadgeBackgroundColor({ tabId, color: b.color });
+    if (chrome.action.setBadgeTextColor) await chrome.action.setBadgeTextColor({ tabId, color: "#ffffff" });
+  } catch {
+    /* tab may be gone */
+  }
+}
+
+// ---------------------------------------------------------------- snapshot handling
+
+// Serialize snapshot processing per tab so concurrent messages cannot interleave read-modify-write.
+const chains = new Map<number, Promise<unknown>>();
+
+function enqueue<T>(tabId: number, fn: () => Promise<T>): Promise<T> {
+  const prev = chains.get(tabId) ?? Promise.resolve();
+  const next = prev.then(fn, fn);
+  chains.set(
+    tabId,
+    next.catch(() => undefined),
+  );
+  return next;
+}
+
+async function handleSnapshot(tabId: number, snap: StageSnapshot): Promise<CheckoutSession> {
+  let prev = await loadTabSession(tabId);
+  if (!prev && snap.stage !== "product") {
+    // Tab mapping lost (e.g. tab id changed): recover the origin's last session if it belongs to the same flow.
+    const o = await loadOriginSession(snap.origin);
+    if (o && o.origin === snap.origin && (!snap.fixtureId || !o.fixtureId || o.fixtureId === snap.fixtureId) && o.advertisedPriceCents !== null) {
+      prev = o;
+    }
+  }
+  const next = applySnapshot(prev, snap, tabId);
+  await saveSession(tabId, next);
+  await updateBadge(tabId, next);
+  return next;
+}
+
+function validSnapshot(s: unknown): s is StageSnapshot {
+  if (!s || typeof s !== "object") return false;
+  const x = s as Partial<StageSnapshot>;
+  return typeof x.stage === "string" && ["product", "cart", "shipping", "review"].includes(x.stage) && typeof x.origin === "string" && Array.isArray(x.lines);
+}
+
+async function activeTabId(): Promise<number | null> {
+  try {
+    const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    return tabs[0]?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 chrome.runtime.onInstalled.addListener(() => {
-  // No remote calls on install. Nothing to do in M1.
+  // No remote calls on install.
 });
 
 chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse) => {
@@ -34,11 +156,25 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse)
     if (sender.tab?.id !== undefined) void markTabActive(sender.tab.id);
     return false;
   }
+  if (msg.type === "PT_STAGE_SNAPSHOT") {
+    const tabId = sender.tab?.id;
+    if (tabId === undefined || !sender.tab || sender.frameId !== 0 || !validSnapshot(msg.snapshot)) return false;
+    void enqueue(tabId, () => handleSnapshot(tabId, msg.snapshot));
+    return false;
+  }
+  if (msg.type === "PT_GET_SESSION") {
+    void (async () => {
+      const tabId = msg.tabId ?? (await activeTabId());
+      const session = tabId === null ? null : await loadTabSession(tabId);
+      sendResponse({ tabId, session, badge: badgeFor(session) });
+    })();
+    return true;
+  }
   if (msg.type === "PT_GET_STATUS") {
     void readActive().then((activeTabs) => {
       const status: ExtensionStatus = {
         version: chrome.runtime.getManifest().version,
-        milestone: "M1",
+        milestone: "M2",
         zeroEgress: true,
         activeTabs,
       };
@@ -50,10 +186,25 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse)
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {
+  void clearTabSession(tabId);
   void readActive().then((tabs) => {
     if (tabs.includes(tabId)) {
       return chrome.storage.session.set({ [ACTIVE_KEY]: tabs.filter((t) => t !== tabId) });
     }
     return undefined;
   });
+});
+
+// When a tab navigates to a different origin, reset its badge until the new page reports.
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  if (changeInfo.status !== "loading" || !changeInfo.url) return;
+  void (async () => {
+    const s = await loadTabSession(tabId);
+    if (!s) return;
+    try {
+      if (new URL(changeInfo.url!).origin !== s.origin) await updateBadge(tabId, null);
+    } catch {
+      /* ignore */
+    }
+  })();
 });

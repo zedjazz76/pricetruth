@@ -1,5 +1,5 @@
 :root { color-scheme: light dark; }
-body { margin: 0; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-width: 280px; }
+body { margin: 0; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-width: 320px; }
 main { padding: 12px 14px; }
 h1 { font-size: 18px; margin: 0 0 2px; }
 .tagline { margin: 0 0 10px; opacity: 0.75; }
@@ -7,3 +7,19 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 0; }
 dt { font-weight: 600; }
 dd { margin: 0; }
 .note { margin: 10px 0 0; font-size: 12px; opacity: 0.75; }
+.funnel { border: 1px solid rgba(127,127,127,.35); border-radius: 8px; padding: 10px; margin: 0 0 12px; }
+.ratio-row { display: flex; justify-content: space-between; align-items: baseline; }
+.ratio-label { font-weight: 600; }
+.ratio { font-size: 22px; font-weight: 700; }
+.ratio.clean { color: #1a7f37; }
+.ratio.warn { color: #b54708; }
+.ratio.bad { color: #b42318; }
+.stages { display: flex; gap: 4px; list-style: none; padding: 0; margin: 8px 0; }
+.stages li { flex: 1; text-align: center; font-size: 11px; padding: 3px 0; border-radius: 4px; background: rgba(127,127,127,.15); }
+.stages li.done { background: rgba(26,127,55,.25); }
+.stages li.current { background: #1f2a44; color: #fff; }
+.breakdown { margin-top: 6px; }
+.lines { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+.lines th, .lines td { text-align: left; padding: 2px 4px; border-bottom: 1px solid rgba(127,127,127,.25); }
+.lines td:nth-child(2) { text-align: right; font-variant-numeric: tabular-nums; }
+.lines tr.cat-junk_fee td { color: #b42318; font-weight: 600; }

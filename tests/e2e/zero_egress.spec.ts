@@ -134,7 +134,7 @@ test.describe("zero egress", () => {
     await attachCdp(popup);
     await popup.goto("chrome-extension://" + h.extensionId + "/popup/popup.html", { waitUntil: "load" });
     await expect(popup.locator("#pt-status")).toHaveText("Active (local only)");
-    await expect(popup.locator("#pt-milestone")).toHaveText("M1");
+    await expect(popup.locator("#pt-milestone")).toHaveText(/^M[1-4]$/);
 
     // CSP enforcement: any fetch from the extension popup must be rejected by connect-src 'none'.
     const blocked = await popup.evaluate(async (base) => {

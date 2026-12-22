@@ -1,81 +1,278 @@
 {
-  "version": 1,
-  "description": "Deterministic classification of checkout line items: statutory tax / deposit, disclosed shipping, item price / discount, and junk drip fees.",
+  "version": 2,
+  "description": "Deterministic classification of checkout line items: statutory tax / deposit, disclosed shipping, summary rows, item price / discount / add-ons, and junk drip fees. Patterns are case-insensitive regular expressions matched against a normalized label (lowercased, '&' -> 'and', punctuation -> space, whitespace collapsed).",
   "categories": {
     "statutory_tax": {
-      "junk": false,
-      "patterns": [
-        "sales tax",
-        "estimated tax",
-        "tax",
-        "vat",
-        "gst",
-        "hst",
-        "pst",
-        "occupancy tax",
-        "city tax",
-        "county tax",
-        "state tax",
-        "local tax"
-      ]
+      "junk": false
     },
     "statutory_deposit": {
-      "junk": false,
-      "patterns": [
-        "bottle deposit",
-        "bottle bill",
-        "crv",
-        "container deposit",
-        "deposit fee (bottle)"
-      ]
+      "junk": false
     },
     "shipping": {
-      "junk": false,
-      "patterns": [
-        "shipping",
-        "standard shipping",
-        "delivery",
-        "standard delivery",
-        "postage",
-        "ground shipping"
-      ]
+      "junk": false
     },
     "discount": {
-      "junk": false,
-      "patterns": [
-        "discount",
-        "promo",
-        "coupon",
-        "savings"
-      ]
+      "junk": false
+    },
+    "addon": {
+      "junk": false
+    },
+    "subtotal": {
+      "junk": false
+    },
+    "total": {
+      "junk": false
+    },
+    "item": {
+      "junk": false
     },
     "junk_fee": {
-      "junk": true,
-      "patterns": [
-        "service fee",
-        "processing fee",
-        "order processing fee",
-        "order handling fee",
-        "handling fee",
-        "platform fee",
-        "convenience fee",
-        "facility charge",
-        "facility fee",
-        "regulatory response fee",
-        "regulatory recovery fee",
-        "regulatory fee",
-        "surcharge",
-        "technology fee",
-        "fulfillment fee"
-      ]
+      "junk": true
+    },
+    "unknown": {
+      "junk": false
     }
   },
   "precedence": [
+    "junk_fee_disguised",
+    "summary",
+    "statutory_911",
     "statutory_deposit",
     "junk_fee",
     "statutory_tax",
+    "addon",
     "shipping",
-    "discount"
+    "discount",
+    "junk_fee_generic"
   ],
-  "notes": "Junk-fee patterns are checked before generic 'tax' so that 'Regulatory Recovery Fee' is not misclassified as statutory tax. Used from Milestone 2."
+  "rules": [
+    {
+      "group": "junk_fee_disguised",
+      "category": "junk_fee",
+      "patterns": [
+        {
+          "id": "junk.regulatory_recovery",
+          "re": "\\bregulatory (recovery|response|compliance|cost|passthrough|pass through)\\b"
+        },
+        {
+          "id": "junk.regulatory_fee",
+          "re": "\\bregulatory (fee|charge|surcharge)\\b"
+        },
+        {
+          "id": "junk.service_and_handling",
+          "re": "\\bservice and handling\\b"
+        },
+        {
+          "id": "junk.order_handling",
+          "re": "\\border handling\\b"
+        },
+        {
+          "id": "junk.platform_surcharge",
+          "re": "\\b(platform|marketplace)\\b.*\\b(surcharge|delivery|shipping)\\b"
+        },
+        {
+          "id": "junk.delivery_surcharge",
+          "re": "\\b(delivery|shipping) surcharge\\b"
+        }
+      ]
+    },
+    {
+      "group": "summary",
+      "category": "subtotal",
+      "patterns": [
+        {
+          "id": "summary.subtotal",
+          "re": "^(items? |merchandise |cart |order )?sub ?total\\b",
+          "category": "subtotal"
+        },
+        {
+          "id": "summary.total",
+          "re": "^(order |grand |estimated |cart |total amount|amount due|total due|total)\\s*(total|due)?(\\s*\\(.*\\))?$",
+          "category": "total"
+        },
+        {
+          "id": "summary.total_words",
+          "re": "\\b(order total|grand total|estimated total|total due|amount due)\\b",
+          "category": "total"
+        }
+      ]
+    },
+    {
+      "group": "statutory_911",
+      "category": "statutory_tax",
+      "patterns": [
+        {
+          "id": "tax.e911",
+          "re": "\\b(e ?911|911)\\b"
+        }
+      ]
+    },
+    {
+      "group": "statutory_deposit",
+      "category": "statutory_deposit",
+      "patterns": [
+        {
+          "id": "deposit.bottle",
+          "re": "\\bbottle (deposit|bill)\\b"
+        },
+        {
+          "id": "deposit.crv",
+          "re": "\\bcrv\\b|\\bredemption value\\b"
+        },
+        {
+          "id": "deposit.container",
+          "re": "\\b(container|can|beverage) deposit\\b"
+        }
+      ]
+    },
+    {
+      "group": "junk_fee",
+      "category": "junk_fee",
+      "patterns": [
+        {
+          "id": "junk.service",
+          "re": "\\bservice (fee|charge)\\b"
+        },
+        {
+          "id": "junk.processing",
+          "re": "\\bprocessing (fee|charge)\\b"
+        },
+        {
+          "id": "junk.handling",
+          "re": "\\bhandling (fee|charge)\\b"
+        },
+        {
+          "id": "junk.facility",
+          "re": "\\bfacility (fee|charge)\\b"
+        },
+        {
+          "id": "junk.convenience",
+          "re": "\\bconvenience (fee|charge)\\b"
+        },
+        {
+          "id": "junk.platform",
+          "re": "\\b(platform|marketplace) (fee|charge)\\b"
+        },
+        {
+          "id": "junk.admin",
+          "re": "\\badmin(istrative|istration)? (fee|charge)\\b"
+        },
+        {
+          "id": "junk.venue",
+          "re": "\\bvenue (fee|charge)\\b"
+        },
+        {
+          "id": "junk.checkout",
+          "re": "\\bcheckout fee\\b"
+        },
+        {
+          "id": "junk.technology",
+          "re": "\\btechnology fee\\b|\\btech fee\\b"
+        },
+        {
+          "id": "junk.fulfilment",
+          "re": "\\bfulfil?l?ment (fee|surcharge|charge)\\b"
+        },
+        {
+          "id": "junk.small_order",
+          "re": "\\bsmall order (fee|charge)\\b"
+        },
+        {
+          "id": "junk.ticketing",
+          "re": "\\b(ticketing|ticket|booking|order) (fee|charge)\\b"
+        },
+        {
+          "id": "junk.resort_fee",
+          "re": "\\b(resort|amenity|destination) fee\\b"
+        },
+        {
+          "id": "junk.surcharge",
+          "re": "\\bsurcharge\\b"
+        }
+      ]
+    },
+    {
+      "group": "statutory_tax",
+      "category": "statutory_tax",
+      "patterns": [
+        {
+          "id": "tax.sales",
+          "re": "\\bsales tax(es)?\\b"
+        },
+        {
+          "id": "tax.estimated",
+          "re": "\\bestimated tax(es)?\\b"
+        },
+        {
+          "id": "tax.vat",
+          "re": "\\bvat\\b|\\bvalue added tax\\b"
+        },
+        {
+          "id": "tax.gst",
+          "re": "\\b(gst|hst|pst|qst)\\b"
+        },
+        {
+          "id": "tax.occupancy",
+          "re": "\\b(occupancy|lodging|hotel|transient|tourism|tourist|resort|accommodation) tax(es)?\\b"
+        },
+        {
+          "id": "tax.jurisdiction",
+          "re": "\\b(state|county|city|local|municipal|district|excise|use) tax(es)?\\b"
+        },
+        {
+          "id": "tax.generic",
+          "re": "\\btax(es)?\\b"
+        }
+      ]
+    },
+    {
+      "group": "addon",
+      "category": "addon",
+      "patterns": [
+        {
+          "id": "addon.protection",
+          "re": "\\b(protection plan|warranty|insurance|membership|vip club|gift wrap|gift wrapping)\\b"
+        }
+      ]
+    },
+    {
+      "group": "shipping",
+      "category": "shipping",
+      "patterns": [
+        {
+          "id": "shipping.shipping",
+          "re": "\\bshipping\\b"
+        },
+        {
+          "id": "shipping.delivery",
+          "re": "\\bdelivery\\b"
+        },
+        {
+          "id": "shipping.postage",
+          "re": "\\bpostage\\b"
+        }
+      ]
+    },
+    {
+      "group": "discount",
+      "category": "discount",
+      "patterns": [
+        {
+          "id": "discount.generic",
+          "re": "\\b(discount|promo|promotion|coupon|savings|voucher)\\b"
+        }
+      ]
+    },
+    {
+      "group": "junk_fee_generic",
+      "category": "junk_fee",
+      "patterns": [
+        {
+          "id": "junk.generic_fee",
+          "re": "\\b(fee|fees)\\b"
+        }
+      ]
+    }
+  ],
+  "notes": "Disguised merchant fees ('Regulatory Recovery Fee', 'Service & Handling Fee', 'Platform Delivery Surcharge') are matched FIRST so they are never mistaken for statutory tax or disclosed shipping. Statutory 911 fees are matched before the generic junk 'service fee' rule. Generic 'fee'/'fees' falls through to junk only after tax/deposit rules had their chance."
 }

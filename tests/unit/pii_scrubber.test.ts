@@ -237,3 +237,77 @@ describe("pii_scrubber: buyer-name discovery from structural context", () => {
     expect(scrubPiiText("Thanks Alex Tester for shopping", { knownBuyerNames: names, escapeHtml: false })).toBe("Thanks [REDACTED] for shopping");
   });
 });
+
+// ---------------------------------------------------------------------------
+// Section 10 adversarial audit regressions (post-remediation). Every case below
+// leaked or was missed during the independent audit at c92d2e6.
+// ---------------------------------------------------------------------------
+describe("pii_scrubber: Section 10 adversarial audit regressions", () => {
+  const AUDIT_TEXT: { input: string; leaks: string[] }[] = [
+    { input: "Ship to: 1420 NW Market St Suite 300, Seattle, WA 98107", leaks: ["1420", "Market", "Seattle", "WA 98107", "98107"] },
+    { input: "Billing: P.O. Box 4412, Lavaca, AR 72941", leaks: ["4412", "Lavaca", "AR 72941", "72941"] },
+    { input: "Seattle, WA 98107-1234", leaks: ["Seattle", "98107", "1234"] },
+    { input: "WA 98107", leaks: ["98107"] },
+    { input: "AR 72941-0001", leaks: ["72941"] },
+    { input: "[REDACTED], WA 98107", leaks: ["98107"] },
+    { input: "479.555.0192 •••• 8831", leaks: ["479", "555", "0192", "8831"] },
+    { input: "479-555-0192 •••• 8831", leaks: ["479", "555", "0192", "8831"] },
+    { input: "479.555.0192 **** 8831", leaks: ["479", "0192", "8831"] },
+    { input: "+1 (479) 555-0192 and •••• 8831", leaks: ["479", "0192", "8831"] },
+    { input: "Customer: Dr. Elena Vance", leaks: ["Elena", "Vance"] },
+    { input: "Mr. John Smith", leaks: ["John", "Smith"] },
+    { input: "Ms. Jane Doe", leaks: ["Jane", "Doe"] },
+    { input: "Prof. Jean-Luc Picard", leaks: ["Jean-Luc", "Picard"] },
+    { input: "Ship to: Marcus O'Connor", leaks: ["Marcus", "Connor"] },
+    { input: "Order for Alex Tester", leaks: ["Alex", "Tester"] },
+    { input: "Receipt for Marcus O'Connor", leaks: ["Marcus", "Connor"] },
+    { input: "Prepared for Dr. Elena Vance", leaks: ["Elena", "Vance"] },
+    { input: "Account: Dr. Elena Vance", leaks: ["Elena", "Vance"] },
+    { input: "Recipient: Marcus O'Connor", leaks: ["Marcus", "Connor"] },
+    { input: "Buyer: Alex Tester", leaks: ["Alex", "Tester"] },
+  ];
+
+  for (const c of AUDIT_TEXT) {
+    it("audit: scrubPiiText redacts " + JSON.stringify(c.input), () => {
+      const out = scrubPiiText(c.input, PLAIN);
+      for (const l of c.leaks) expect(out, out).not.toContain(l);
+      expect(out).toContain("[REDACTED]");
+    });
+  }
+
+  it("audit: discovers honorific, apostrophe and 'for <Name>' buyer names (never the bare honorific)", () => {
+    const names = discoverBuyerNames([
+      "Customer: Dr. Elena Vance",
+      "Ship to: Marcus O'Connor",
+      "Order for Alex Tester",
+      "Receipt for Jean-Luc Picard",
+      "Account: Priya Patel",
+      "Recipient: Morgan Lee",
+    ]);
+    for (const n of ["Elena Vance", "Marcus O'Connor", "Alex Tester", "Jean-Luc Picard", "Priya Patel", "Morgan Lee"]) {
+      expect(names, names.join("|")).toContain(n);
+    }
+    expect(names).not.toContain("Dr");
+    expect(names).not.toContain("Dr.");
+  });
+
+  it("audit: scrubPiiObject discovers names across fields and redacts 100% of adversarial tokens", () => {
+    const obj = {
+      buyer: { label: "Customer: Dr. Elena Vance", bare: "Elena Vance" },
+      ship: ["Ship to: Marcus O'Connor", "Marcus O'Connor", "Receipt for Jean-Luc Picard", "Jean-Luc Picard"],
+      addr: ["Ship to: 1420 NW Market St Suite 300, Seattle, WA 98107", "Billing: P.O. Box 4412, Lavaca, AR 72941"],
+      contact: ["479.555.0192 •••• 8831", "elena.vance+shop@example.invalid", "Order ORD-774129"],
+      nested: { note: "Order for Alex Tester", again: "Alex Tester" },
+    };
+    const json = JSON.stringify(scrubPiiObject(obj, PLAIN));
+    for (const leak of ["Elena", "Vance", "Marcus", "Connor", "Jean-Luc", "Picard", "Alex", "Tester", "1420", "Seattle", "98107", "4412", "Lavaca", "72941", "479", "555.0192", "8831", "elena.vance", "774129"]) {
+      expect(json, "leak " + leak + " in " + json).not.toContain(leak);
+    }
+  });
+
+  it("audit: does not mistake checkout vocabulary after 'for' for a buyer name", () => {
+    for (const s of ["Protection Plan for 2 Years", "Thanks for shopping", "Free Shipping for Orders Over $50"]) {
+      expect(scrubPiiText(s, PLAIN)).toBe(s);
+    }
+  });
+});

@@ -20,8 +20,9 @@ const ALLOWLIST = new Set(recurringRules.allowlistedKeys.map((k) => normalizeKey
 const FORBIDDEN_PATTERNS = recurringRules.forbiddenKeyPatterns.map((p) => p.toLowerCase());
 const TIMER_KEY_RE = /(timer|countdown|expir|deadline|promo_end|deal_end|offer_end|sale_end|hold_end|offer_timer|flash_sale)/i;
 
-function normalizeKey(k: string): string {
-  return k.trim().toLowerCase().replace(/[-s]+/g, "_");
+/** Normalize a payload key: trim, lowercase, collapse runs of hyphens/whitespace to "_". */
+export function normalizeKey(k: string): string {
+  return k.trim().toLowerCase().replace(/[-\s]+/g, "_");
 }
 
 function isForbiddenKey(k: string): boolean {
@@ -128,15 +129,16 @@ function safePath(href: string): string {
   }
 }
 
-function parseTimerTimestamp(raw: string): number | null {
+/** Parse a timer deadline stored as epoch seconds/millis or an ISO-8601 string. Returns ms or null. */
+export function parseTimerTimestamp(raw: string): number | null {
   const s = raw.trim();
   if (!s || s.length > 64) return null;
-  if (/^d{10,13}$/.test(s)) {
+  if (/^\d{10,13}$/.test(s)) {
     const n = Number(s);
     if (!Number.isFinite(n)) return null;
     return s.length <= 10 ? n * 1000 : n;
   }
-  if (/^d{4}-d{2}-d{2}T/.test(s)) {
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
     const parsed = Date.parse(s);
     return Number.isFinite(parsed) ? parsed : null;
   }

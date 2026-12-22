@@ -73,6 +73,14 @@
         {
           "id": "junk.delivery_surcharge",
           "re": "\\b(delivery|shipping) surcharge\\b"
+        },
+        {
+          "id": "junk.cost_recovery",
+          "re": "\\b(cost|processing|administrative|admin|regulatory|compliance|merchant|operational|operating|platform)\\s+(?:[a-z]+\\s+)?recovery\\b"
+        },
+        {
+          "id": "junk.recovery_suffix",
+          "re": "\\b(cost|processing|administrative|admin|regulatory|compliance|merchant)\\s+recovery\\s+(fee|fees|charge|charges|surcharge)\\b"
         }
       ]
     },

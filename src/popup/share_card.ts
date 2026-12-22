@@ -140,7 +140,8 @@ export function renderShareCardSvg(data: ShareCardData, opts: ShareCardBuildOpti
   const rows: { label: string; amount: string; tag: string; junk: boolean }[] = [];
   for (const l of data.lines.slice(0, 12)) {
     rows.push({
-      label: t(truncate(l.label, 48), scrub),
+      // Scrub BEFORE truncating so a cut-off address/phone can never leave a partial PII fragment.
+      label: truncate(t(l.label, scrub), 48),
       amount: t(formatMoney(l.amountCents), scrub),
       tag: CATEGORY_TAG[l.category] ?? "",
       junk: l.category === "junk_fee",

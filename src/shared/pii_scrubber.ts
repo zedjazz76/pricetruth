@@ -102,6 +102,17 @@ const RULES: Rule[] = [
     repl: "$M",
   },
 
+  // ---- phone numbers (BEFORE masked-card rules: "0192 •••• 8831" must not be eaten as "last 4")
+  { category: "phone", re: /(?:\+\d{1,3}[\s.-]?)?\(\d{2,4}\)[\s.-]?\d{3,4}(?:[\s.-]?\d{2,4})?\b/g, repl: "$M" },
+  { category: "phone", re: /\+\d{1,3}(?:[\s.-]?\d){6,14}\b/g, repl: "$M" },
+  { category: "phone", re: /(?<![\d.$])\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b/g, repl: "$M" },
+  { category: "phone", re: /(?<![\d.$])\b\d{3}[\s.-]\d{4}\b/g, repl: "$M" },
+  {
+    category: "phone",
+    re: /\b(?:phone|tel|telephone|mobile|cell|fax)\s*(?:no\.?|number|#)?\s*[:#]?\s*\+?\d[\d\s().-]{5,}\d/gi,
+    repl: "$M",
+  },
+
   // ---- payment cards
   { category: "card", re: /\b\d{4}[-\s]?(?:[xX*\u2022\u00b7]{4})[-\s]?(?:[xX*\u2022\u00b7]{4})[-\s]?\d{3,4}\b/g, repl: "$M" },
   { category: "card", re: /\b\d{4}[-\s]?(?:[xX*\u2022\u00b7]{2,6})[-\s]?\d{3,5}\b/g, repl: "$M" },
@@ -127,17 +138,6 @@ const RULES: Rule[] = [
   },
   { category: "order_id", re: /\b1Z[0-9A-Z]{16}\b/g, repl: "$M" },
 
-  // ---- phone numbers
-  { category: "phone", re: /(?:\+\d{1,3}[\s.-]?)?\(\d{2,4}\)[\s.-]?\d{3,4}(?:[\s.-]?\d{2,4})?\b/g, repl: "$M" },
-  { category: "phone", re: /\+\d{1,3}(?:[\s.-]?\d){6,14}\b/g, repl: "$M" },
-  { category: "phone", re: /(?<![\d.$])\b\d{3}[\s.-]\d{3}[\s.-]\d{4}\b/g, repl: "$M" },
-  { category: "phone", re: /(?<![\d.$])\b\d{3}[\s.-]\d{4}\b/g, repl: "$M" },
-  {
-    category: "phone",
-    re: /\b(?:phone|tel|telephone|mobile|cell|fax)\s*(?:no\.?|number|#)?\s*[:#]?\s*\+?\d[\d\s().-]{5,}\d/gi,
-    repl: "$M",
-  },
-
   // ---- addresses
   {
     category: "address",
@@ -161,17 +161,37 @@ const RULES: Rule[] = [
     re: /\b(city|state|zip|zipcode|zip code|postal code|postcode)\s*[:#]\s*[A-Za-z0-9 ,-]{2,40}/gi,
     repl: "$1: $M",
   },
+  // Trailing "STATE ZIP" / "STATE ZIP+4" left after the street + city were redacted
+  // ("[REDACTED], [REDACTED], WA 98107"), or standing alone ("WA 98107-1234").
+  {
+    category: "address",
+    re: /(^|[\s,(;:])(?:A[LKZR]|C[AOT]|D[EC]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY]|DC)\.?\s+\d{5}(?:-\d{4})?\b/g,
+    repl: "$1$M",
+  },
 
   // ---- structural buyer names
   {
     category: "name",
-    re: /\b((?:bill(?:ing)?|ship(?:ping)?|deliver(?:y)?|sold)\s+to|customer(?:\s+name)?|buyer|recipient|cardholder(?:\s+name)?|full\s+name|first\s+name|last\s+name|name|contact)\s*[:\-]\s*([^\n,;|<>()]{2,60}?)(?=\s*(?:[,;|<>()\n]|$|\s{2,}|\s+(?:email|e-mail|phone|order|address)\b))/gi,
+    re: /\b((?:bill(?:ing)?|ship(?:ping)?|deliver(?:y)?|sold)\s+to|customer(?:\s+name)?|buyer(?:\s+name)?|recipient(?:\s+name)?|account(?:\s+holder|\s+name)?|cardholder(?:\s+name)?|full\s+name|first\s+name|last\s+name|name|contact)\s*[:\-]\s*([^\n,;|<>()]{2,60}?)(?=\s*(?:[,;|<>()\n]|$|\s{2,}|\s+(?:email|e-mail|phone|order|address)\b))/gi,
     repl: "$1: $M",
   },
   {
     category: "name",
-    re: /\b(hello|hi|hey|welcome(?:\s+back)?|signed\s+in\s+as|logged\s+in\s+as)\s*,?\s+([A-Z][\p{L}'-]+(?:\s+[A-Z][\p{L}'-]+){0,3})/giu,
+    re: /\b(hello|hi|hey|welcome(?:\s+back)?|signed\s+in\s+as|logged\s+in\s+as)\s*,?\s+([A-Z][\p{L}'’\-]+(?:\s+[A-Z][\p{L}'’\-]+){0,3})/giu,
     repl: "$1 $M",
+  },
+  // "for <Name>" cues: "Order for Alex Tester", "Receipt for Marcus O'Connor", "Prepared for Dr. Elena Vance".
+  // The captured name must be Capitalized (case-sensitive), so "for shopping" / "for 2 items" never match.
+  {
+    category: "name",
+    re: /\b((?:[Oo]rder|[Rr]eceipt|[Ii]nvoice|[Dd]elivery|[Ss]hipment|[Pp]ackage|[Pp]urchase|[Bb]ooking|[Rr]eservation|[Tt]icket|[Tt]ickets|[Pp]repared|[Ii]ssued|[Bb]illed|[Ss]old|[Mm]ade|[Aa]ccount)\s+[Ff]or)\s+((?:(?:Dr|Mr|Mrs|Ms|Miss|Mx|Prof|Sir|Madam)\.?\s+)?\p{Lu}[\p{L}'’\-]+(?:\s+\p{Lu}[\p{L}'’\-]+){1,3})(?![\p{L}])/gu,
+    repl: "$1 $M",
+  },
+  // Honorific + name anywhere: "Dr. Elena Vance", "Mr. John Smith", "Prof. Jean-Luc Picard".
+  {
+    category: "name",
+    re: /\b(?:Dr|Mr|Mrs|Ms|Miss|Mx|Prof)\.\s*\p{Lu}[\p{L}'’\-]+(?:\s+\p{Lu}[\p{L}'’\-]+){0,3}(?![\p{L}])/gu,
+    repl: "$M",
   },
 ];
 
@@ -243,18 +263,53 @@ const NAME_STOPWORDS = new Set(
 function plausibleName(n: string): boolean {
   const parts = n.trim().split(/\s+/);
   if (parts.length < 1 || parts.length > 4) return false;
-  if (!parts.every((p) => /^\p{Lu}[\p{L}'-]*$/u.test(p))) return false;
+  if (!parts.every((p) => /^\p{Lu}[\p{L}'’-]*$/u.test(p))) return false;
+  if (parts.some((p) => HONORIFIC_WORDS.has(p.toLowerCase().replace(/\.$/, "")))) return false;
   return !parts.some((p) => NAME_STOPWORDS.has(p.toLowerCase()));
 }
 
+const HONORIFIC = "(?:(?:Dr|Mr|Mrs|Ms|Miss|Mx|Prof|Sir|Madam)\\.?\\s+)";
+const NAME_WORD = "\\p{Lu}[\\p{L}'’-]+";
+/** Optional honorific followed by 1-4 capitalized name words (apostrophes / hyphens allowed). */
+const NAME_PHRASE = "(?:" + HONORIFIC + ")?" + NAME_WORD + "(?:\\s+" + NAME_WORD + "){0,3}";
+const HONORIFIC_WORDS = new Set(["dr", "mr", "mrs", "ms", "miss", "mx", "prof", "sir", "madam"]);
+
+/** Strip a leading honorific ("Dr. Elena Vance" -> "Elena Vance"). */
+function stripHonorific(n: string): string {
+  return n.replace(/^(?:Dr|Mr|Mrs|Ms|Miss|Mx|Prof|Sir|Madam)\.?\s+/u, "").trim();
+}
+
 const DISCOVERY: RegExp[] = [
-  // Structural labels: "Bill to: Jane Doe", "Customer: ...", "Name - ..."
-  /\b(?:(?:bill(?:ing)?|ship(?:ping)?|deliver(?:y)?|sold)\s+to|customer(?:\s+name)?|buyer|recipient|cardholder(?:\s+name)?|full\s+name|name)\s*[:\-]\s*(\p{Lu}[\p{L}'-]+(?:\s+\p{Lu}[\p{L}'-]+){0,3})/giu,
+  // Structural labels: "Bill to: Jane Doe", "Customer: Dr. Elena Vance", "Account: ...", "Recipient: ..."
+  new RegExp(
+    "\\b(?:(?:bill(?:ing)?|ship(?:ping)?|deliver(?:y)?|sold)\\s+to|customer(?:\\s+name)?|buyer(?:\\s+name)?|recipient(?:\\s+name)?|account(?:\\s+holder|\\s+name)?|cardholder(?:\\s+name)?|full\\s+name|name)\\s*[:\\-]\\s*(" +
+      NAME_PHRASE +
+      ")",
+    "giu",
+  ),
   // Greetings: "Hello, Sam Rivera", "Signed in as Jordan Smith"
-  /\b(?:hello|hi|hey|welcome(?:\s+back)?|signed\s+in\s+as|logged\s+in\s+as)\s*,?\s+(\p{Lu}[\p{L}'-]+(?:\s+\p{Lu}[\p{L}'-]+){0,3})/giu,
+  new RegExp(
+    "\\b(?:hello|hi|hey|welcome(?:\\s+back)?|signed\\s+in\\s+as|logged\\s+in\\s+as)\\s*,?\\s+(" + NAME_PHRASE + ")",
+    "giu",
+  ),
+  // "for <Name>" cues: "Order for Alex Tester", "Receipt for Marcus O'Connor", "Prepared for Dr. Elena Vance".
+  // Case-sensitive on the name so "for shopping" is ignored.
+  new RegExp(
+    "\\b(?:[Oo]rder|[Rr]eceipt|[Ii]nvoice|[Dd]elivery|[Ss]hipment|[Pp]ackage|[Pp]urchase|[Bb]ooking|[Rr]eservation|[Tt]icket|[Tt]ickets|[Pp]repared|[Ii]ssued|[Bb]illed|[Ss]old|[Mm]ade|[Aa]ccount)\\s+[Ff]or\\s+(" +
+      NAME_PHRASE +
+      ")",
+    "gu",
+  ),
+  // Honorific anywhere: "Dr. Elena Vance", "Mr. John Smith".
+  new RegExp("\\b(?:Dr|Mr|Mrs|Ms|Miss|Mx|Prof)\\.\\s*(" + NAME_WORD + "(?:\\s+" + NAME_WORD + "){0,3})", "gu"),
   // Buyer block: a capitalized full name on its own line directly followed by an email address,
   // a street address or a "City, ST ZIP" line (plain text or separated by <br> / newlines).
-  /(?:^|[>\n])\s*(\p{Lu}[\p{L}'-]+(?:\s+\p{Lu}[\p{L}'-]+){1,3})\s*(?:<br\s*\/?>|\n|\s{2,})\s*(?=[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}|\d{1,6}[A-Za-z]?\s+[A-Za-z]|\[REDACTED\])/giu,
+  new RegExp(
+    "(?:^|[>\\n])\\s*(" +
+      NAME_PHRASE +
+      ")\\s*(?:<br\\s*\\/?>|\\n|\\s{2,})\\s*(?=[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+\\.[A-Za-z]{2,}|\\d{1,6}[A-Za-z]?\\s+[A-Za-z]|\\[REDACTED\\])",
+    "giu",
+  ),
 ];
 
 /**
@@ -269,7 +324,7 @@ export function discoverBuyerNames(texts: readonly string[]): string[] {
       re.lastIndex = 0;
       let m: RegExpExecArray | null;
       while ((m = re.exec(t))) {
-        const n = (m[1] ?? "").trim();
+        const n = stripHonorific((m[1] ?? "").trim());
         if (n && plausibleName(n)) found.add(n);
         if (m.index === re.lastIndex) re.lastIndex++;
       }
@@ -299,6 +354,10 @@ const DEFAULT_PRESERVE_KEYS = ["sha256", "integritySha256", "algorithm", "canoni
  */
 export function scrubPiiObject<T>(obj: T, options: ScrubOptions = {}): T {
   const preserve = new Set([...(options.preserveKeys ?? []), ...DEFAULT_PRESERVE_KEYS]);
+  // Discover buyer names across ALL string values first, so a bare "Elena Vance" in one field is
+  // redacted when another field says "Customer: Dr. Elena Vance".
+  const discovered = discoverBuyerNamesInObject(obj);
+  if (discovered.length) options = { ...options, knownBuyerNames: [...(options.knownBuyerNames ?? []), ...discovered] };
   const seen = new WeakSet<object>();
   const walk = (v: unknown, key?: string): unknown => {
     if (typeof v === "string") {

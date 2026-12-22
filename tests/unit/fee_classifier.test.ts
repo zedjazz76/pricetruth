@@ -210,3 +210,68 @@ describe("parseMoneyToCents", () => {
   }
 });
 
+
+describe("fee_classifier: Section 10 adversarial labels (23)", () => {
+  const LEGIT: { label: string; expect: FeeCategory }[] = [
+    { label: "Estimated Tax", expect: "statutory_tax" },
+    { label: "CA Sales Tax", expect: "statutory_tax" },
+    { label: "VAT 20%", expect: "statutory_tax" },
+    { label: "City Occupancy Tax", expect: "statutory_tax" },
+    { label: "GST / HST", expect: "statutory_tax" },
+    { label: "County Local Sales Tax", expect: "statutory_tax" },
+    { label: "WA Retail Sales Tax", expect: "statutory_tax" },
+    { label: "OR Bottle Deposit", expect: "statutory_deposit" },
+    { label: "Tourism Assessment Tax", expect: "statutory_tax" },
+    { label: "Transient Occupancy Tax (TOT)", expect: "statutory_tax" },
+    { label: "State Excise Tax", expect: "statutory_tax" },
+    { label: "Municipal Lodging Tax", expect: "statutory_tax" },
+    { label: "Standard Ground Shipping", expect: "shipping" },
+  ];
+  const JUNK = [
+    "Regulatory Recovery Fee",
+    "Service & Handling Fee",
+    "Cost Recovery Surcharge",
+    "Marketplace Trust & Safety Fee",
+    "Checkout Convenience Charge",
+    "Order Fulfillment Surcharge",
+    "Platform Access Fee",
+    "Venue Facility Charge",
+    "Merchant Processing Recovery",
+    "Administrative Cost Recovery",
+    // additional disguised recovery variants named in the remediation brief
+    "Processing Recovery",
+    "Regulatory Recovery",
+    "Cost Recovery",
+    "Merchant Recovery Surcharge",
+  ];
+
+  for (const c of LEGIT) {
+    it("audit legit " + JSON.stringify(c.label) + " is " + c.expect + " (never junk)", () => {
+      const r = classifyLineItem(c.label);
+      expect(r.category, r.classifiedBy).toBe(c.expect);
+      expect(r.junk).toBe(false);
+    });
+  }
+  for (const label of JUNK) {
+    it("audit junk " + JSON.stringify(label) + " is junk_fee", () => {
+      const r = classifyLineItem(label);
+      expect(r.category, r.classifiedBy).toBe("junk_fee");
+      expect(r.junk).toBe(true);
+    });
+  }
+
+  it("audit: 0% misclassification across the 23 adversarial labels (strictly < 5%) and 0 tax false alarms", () => {
+    const wrong: string[] = [];
+    for (const c of LEGIT) {
+      const r = classifyLineItem(c.label);
+      if (r.category !== c.expect || r.junk) wrong.push(c.label);
+    }
+    for (const label of JUNK.slice(0, 10)) {
+      const r = classifyLineItem(label);
+      if (r.category !== "junk_fee" || !r.junk) wrong.push(label);
+    }
+    expect(LEGIT.length + 10).toBe(23);
+    expect(wrong).toEqual([]);
+    expect(wrong.length / 23).toBeLessThan(0.05);
+  });
+});

@@ -177,3 +177,52 @@ describe("share_card: PII redaction", () => {
     assertWellFormedSvg(svg);
   });
 });
+
+describe("share_card: Section 10 adversarial PII regressions", () => {
+  const AUDIT_LEAKS = [
+    "Alex Tester", "Alex", "Tester", "Elena Vance", "Elena", "Vance", "Marcus O", "Connor", "Jean-Luc", "Picard",
+    "98107", "72941", "479", "555.0192", "555-0192", "0192", "8831", "Seattle", "Lavaca", "1420", "4412",
+    "elena.vance", "774129", "4242",
+  ];
+
+  function adversarialCard(): ShareCardData {
+    return {
+      ...EXAMPLE,
+      lines: [
+        { label: "Concert Ticket (Order for Alex Tester)", amountCents: 7800, category: "item" },
+        { label: "Ship to 1420 NW Market St Suite 300, Seattle, WA 98107", amountCents: 0, category: "unknown" },
+        { label: "Billing: P.O. Box 4412, Lavaca, AR 72941", amountCents: 0, category: "unknown" },
+        { label: "Dr. Elena Vance", amountCents: 0, category: "unknown" },
+        { label: "Marcus O'Connor", amountCents: 0, category: "unknown" },
+        { label: "Order ORD-774129", amountCents: 0, category: "unknown" },
+      ],
+      findings: [
+        "Hello, Alex Tester",
+        "479.555.0192 •••• 8831",
+        "Phone +1 (479) 555-0192 / Visa ending in 4242",
+        "Customer: Dr. Elena Vance",
+        "Receipt for Marcus O'Connor",
+        "Prepared for Prof. Jean-Luc Picard",
+        "Contact: elena.vance+shop@example.invalid",
+      ],
+    };
+  }
+
+  it("redacts 100% of Section 10 adversarial PII tokens from the SVG (no known-name list)", () => {
+    const svg = renderShareCardSvg(adversarialCard());
+    const flat = svg.replace(/<[^>]+>/g, " ");
+    for (const leak of AUDIT_LEAKS) {
+      expect(svg, "leak: " + leak).not.toContain(leak);
+      expect(flat, "leak(flat): " + leak).not.toContain(leak);
+    }
+    expect(svg).not.toContain("O&#39;Connor");
+    expect(svg).toContain("[REDACTED]");
+    assertWellFormedSvg(svg);
+  });
+
+  it("scrubs line labels before truncation so cut-off addresses leave no partial fragment", () => {
+    const svg = renderShareCardSvg(adversarialCard());
+    expect(svg).not.toMatch(/,\s*W…/);
+    expect(svg).not.toMatch(/WA\s*9/);
+  });
+});

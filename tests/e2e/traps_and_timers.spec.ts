@@ -260,7 +260,7 @@ test.describe("Milestone 3: consent traps, urgency timers & page_bridge payment 
       // Also verify popup renders milestone M3 cleanly
       const popup = await h.context.newPage();
       await popup.goto("chrome-extension://" + h.extensionId + "/popup/popup.html", { waitUntil: "domcontentloaded" });
-      await expect(popup.locator("#pt-milestone")).toHaveText("M3");
+      await expect(popup.locator("#pt-milestone")).toHaveText("M4");
 
       mkdirSync(join(process.cwd(), "test-results"), { recursive: true });
       writeFileSync(

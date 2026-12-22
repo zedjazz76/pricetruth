@@ -1,10 +1,44 @@
-# PriceTruth (INV-024) — Milestone 1 PoC
+# PriceTruth (INV-024) — Stage 7 PoC (Milestones 1–4)
 
 100% local, zero-affiliate, zero-telemetry Manifest V3 extension (TypeScript) that audits checkout
 drip fees, UI-vs-payload recurring subscription traps, and fabricated urgency countdown timers.
 
 Milestone 1 delivers: MV3 scaffold with zero-egress CSP, payment-field / payment-iframe guardrails,
 and a local 25-fixture checkout harness with ground-truth labels.
+
+## Milestones
+
+| Milestone | Delivered |
+|---|---|
+| M1 | MV3 TypeScript scaffold, `connect-src 'none'` CSP, payment-field/iframe guardrails, 25 local fixtures, zero-egress + payment-boundary E2E |
+| M2 | Multi-step funnel state machine, tax vs. shipping vs. junk-fee classifier, live Drip-Fee Ratio badge, 16-fixture precision/recall/latency benchmark |
+| M3 | Pre-checked add-on detector, read-only MAIN-world `fetch`/XHR/form payload bridge, UI-vs-payload recurring-consent auditor, deterministic urgency-timer verifier |
+| M4 | Deterministic PII scrubber, anonymized Share Drip-Fee Card (SVG + PNG), IndexedDB savings ledger + session persistence, FTC / State AG / chargeback evidence bundle (HTML + JSON, SHA-256), full 25-fixture benchmark |
+
+### Milestone 4 features (popup)
+
+- **Share Drip-Fee Card** — *Generate card* renders an inline SVG preview; *Download SVG* / *Download PNG*
+  save the card locally. The card shows the merchant domain only, advertised vs. checkout price, legit tax,
+  shipping, itemized junk fees, detected trap badges (pre-checked add-ons, recurring-consent mismatches,
+  verified-fake timers) and the footer "Verified 100% local · Zero telemetry · PriceTruth". System font
+  stacks only; no external fonts, images or URLs. PNG is rasterized with native `OffscreenCanvas`/Canvas 2D.
+  Every text input passes through `src/shared/pii_scrubber.ts` before SVG serialization.
+- **Savings Ledger** — *Abandoned*, *Unchecked Trap*, *Proceeded Informed* log the action for the current
+  checkout into IndexedDB (`pricetruth_local_db` → `savings_ledger`). The popup shows cumulative avoided
+  junk fees, avoided recurring charges and the five most recent entries. The service worker mirrors every
+  checkout session into `checkout_sessions`.
+- **Export Evidence Bundle** — *Download HTML Report* / *Download JSON Bundle* produce a timestamped,
+  self-contained bundle: audit metadata (UTC + local time, merchant domain, version, zero-egress
+  attestation), product → cart → shipping → review price progression, fee classification with Drip-Fee
+  Ratio, all trap findings, and a sanitized DOM snapshot (scripts, iframes, form fields and payment inputs
+  removed; buyer PII scrubbed). A SHA-256 hash over canonical JSON (recursively key-sorted, compact,
+  UTF-8) is computed with Web Crypto and embedded in both files. To verify, remove the `integrity`
+  object from the JSON, canonicalize, and compare SHA-256.
+- **PII scrubber** (`scrubPiiText`, `scrubPiiObject`) redacts emails, street addresses / PO boxes /
+  city-state-ZIP, phone numbers, order/confirmation/invoice/tracking IDs, JWTs, UUIDs, hex and query-param
+  tokens, card numbers and masked/last-4 patterns, and buyer names (explicit list, structural labels such as
+  "Bill to:", "Ship to:", "Customer:", "Hello,", "Signed in as", and names discovered from buyer blocks).
+  Output is XML/HTML-escaped.
 
 ## Requirements
 
@@ -36,13 +70,22 @@ npm run typecheck # strict TypeScript (tsc --noEmit)
 ## Test
 
 ```bash
-npm test          # vitest unit tests (payment denylist matching, fixture manifest integrity)
-npm run test:e2e  # builds, then runs Playwright: zero_egress.spec.ts + payment_boundary.spec.ts
+npm test          # vitest unit tests (classifier, funnel, consent auditor, timers, PII scrubber, share card, evidence export)
+npm run test:e2e  # builds, then runs all Playwright specs (zero egress, payment boundary, M2 funnel,
+                  # observer sources, M3 traps & timers, M4 full 25-fixture benchmark)
 npm run test:all  # build + typecheck + vitest + Playwright
 ```
 
 E2E tests launch a headed Chromium (extensions need a display; use `xvfb-run -a npm run test:e2e`
 on headless machines).
+
+## Benchmarks
+
+| Report | Suite |
+|---|---|
+| `test-results/m2_funnel_benchmark.json` | 16 price/tax/drip fixtures: precision, recall, tax-vs-junk misclassification, p95 overhead |
+| `test-results/m3_traps_and_timers.json` | 5 consent traps + 4 urgency timers |
+| `test-results/m4_full_benchmark.json` | All 25 fixtures + Share Card PII redaction, IndexedDB persistence, evidence SHA-256, every §7 GO threshold |
 
 ## Fixtures
 

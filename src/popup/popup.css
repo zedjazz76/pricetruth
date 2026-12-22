@@ -61,3 +61,17 @@ dd { margin: 0; }
 .trap-list li.kind-recurring_payload_mismatch { color: #b42318; font-weight: 600; }
 .trap-list li.kind-prechecked_addon { color: #b54708; font-weight: 600; }
 .trap-list li.kind-fake_urgency_timer { color: #b54708; font-weight: 600; }
+
+.panel { border: 1px solid rgba(127,127,127,.35); border-radius: 8px; padding: 10px; margin: 0 0 12px; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.panel-title { font-weight: 600; }
+.pill { font-size: 11px; padding: 1px 7px; border-radius: 9px; background: rgba(127,127,127,.18); }
+.btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-row button { flex: 1 1 auto; font: inherit; font-size: 12px; padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(127,127,127,.45); background: rgba(127,127,127,.08); color: inherit; cursor: pointer; }
+.btn-row button:disabled { opacity: .45; cursor: default; }
+.preview { margin-top: 8px; border: 1px solid rgba(127,127,127,.3); border-radius: 6px; overflow: hidden; background: #fff; }
+.preview svg { display: block; width: 100%; height: auto; }
+.ledger-list { list-style: none; padding: 0; margin: 6px 0 0; font-size: 12px; }
+.ledger-list li { padding: 3px 0; border-top: 1px solid rgba(127,127,127,.2); }
+.breakdown.compact { margin-top: 8px; }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10.5px; word-break: break-all; }

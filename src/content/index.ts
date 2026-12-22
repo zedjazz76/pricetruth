@@ -7,6 +7,7 @@ import { isPaymentFrame, isSensitivePaymentElement, isPaymentIframeElement, shou
 import { startPriceObserver } from "./price_observer";
 import { startConsentAuditor } from "./consent_auditor";
 import { startUrgencyVerifier } from "./urgency_verifier";
+import { captureSanitizedDomSnapshot } from "./dom_snapshot";
 
 export { isPaymentFrame, isSensitivePaymentElement, isPaymentIframeElement, shouldExitFrame };
 
@@ -65,6 +66,23 @@ export function main(): void {
     startUrgencyVerifier();
   } catch {
     /* never interfere with the checkout page */
+  }
+  // Milestone 4: on-demand sanitized DOM snapshot for the local evidence bundle (top frame only,
+  // and only reachable after the payment-frame early exit above). Local runtime messaging only.
+  try {
+    if (window.top === window && typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
+      chrome.runtime.onMessage.addListener((msg: { type?: string }, _sender, sendResponse) => {
+        if (!msg || msg.type !== "PT_CAPTURE_DOM") return false;
+        try {
+          sendResponse({ snapshot: captureSanitizedDomSnapshot(document), url: window.location.origin + window.location.pathname });
+        } catch {
+          sendResponse({ snapshot: "", url: "" });
+        }
+        return false;
+      });
+    }
+  } catch {
+    /* ignore */
   }
   // Milestone 2+ engines (price observer, consent auditor, urgency verifier) attach here,
   // and must skip any element for which isSensitivePaymentElement(el) or isPaymentIframeElement(el) is true.

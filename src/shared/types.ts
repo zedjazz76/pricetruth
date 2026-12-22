@@ -166,7 +166,10 @@ export type RuntimeMessage =
       fixtureId: string | null;
       findings: TrapFinding[];
       timerVerdict?: TimerVerdict | null;
-    };
+    }
+  | { type: "PT_CAPTURE_DOM" }
+  | { type: "PT_GET_DOM_SNAPSHOT"; tabId?: number }
+  | { type: "PT_RECORD_SAVINGS"; tabId?: number; userAction: SavingsUserAction };
 
 export interface ExtensionStatus {
   version: string;

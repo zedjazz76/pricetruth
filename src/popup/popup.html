@@ -49,6 +49,43 @@
         <ul id="pt-trap-list" class="trap-list"></ul>
       </section>
 
+      <section id="pt-share" class="panel">
+        <div class="panel-head"><span class="panel-title">Share Drip-Fee Card</span><span class="pill">anonymized</span></div>
+        <div class="btn-row">
+          <button id="pt-share-generate" type="button">Generate card</button>
+          <button id="pt-share-svg" type="button" disabled>Download SVG</button>
+          <button id="pt-share-png" type="button" disabled>Download PNG</button>
+        </div>
+        <div id="pt-share-preview" class="preview" hidden></div>
+        <p id="pt-share-status" class="note"></p>
+      </section>
+
+      <section id="pt-ledger" class="panel">
+        <div class="panel-head"><span class="panel-title">Savings Ledger</span><span id="pt-ledger-total" class="pill">$0.00 saved</span></div>
+        <div class="btn-row">
+          <button id="pt-ledger-abandoned" type="button" data-action="abandoned">Abandoned</button>
+          <button id="pt-ledger-unchecked" type="button" data-action="unchecked_trap">Unchecked Trap</button>
+          <button id="pt-ledger-informed" type="button" data-action="proceeded_informed">Proceeded Informed</button>
+        </div>
+        <dl class="breakdown compact">
+          <dt>Avoided junk fees</dt><dd id="pt-ledger-junk">$0.00</dd>
+          <dt>Avoided recurring</dt><dd id="pt-ledger-recurring">$0.00</dd>
+          <dt>Entries</dt><dd id="pt-ledger-count">0</dd>
+        </dl>
+        <ul id="pt-ledger-list" class="ledger-list"></ul>
+        <p id="pt-ledger-status" class="note"></p>
+      </section>
+
+      <section id="pt-evidence" class="panel">
+        <div class="panel-head"><span class="panel-title">Export Evidence Bundle</span><span class="pill">SHA-256</span></div>
+        <div class="btn-row">
+          <button id="pt-evidence-html" type="button">Download HTML Report</button>
+          <button id="pt-evidence-json" type="button">Download JSON Bundle</button>
+        </div>
+        <p class="note">SHA-256: <code id="pt-evidence-hash">&ndash;</code></p>
+        <p id="pt-evidence-status" class="note"></p>
+      </section>
+
       <dl>
         <dt>Status</dt>
         <dd id="pt-status">Loading&hellip;</dd>

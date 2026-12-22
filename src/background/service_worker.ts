@@ -9,6 +9,7 @@
  */
 import type { CheckoutSession, ExtensionStatus, RuntimeMessage, StageSnapshot } from "../shared/types";
 import { applySnapshot, applyTrapFindings, badgeFor } from "../shared/funnel_state";
+import { saveCheckoutSession, recordSavingsEntry, isSavingsUserAction, savingsForAction } from "../shared/storage";
 
 const ACTIVE_KEY = "pt_active_tabs";
 const TAB_PREFIX = "pt_session_tab_";
@@ -88,6 +89,15 @@ async function clearTabSession(tabId: number): Promise<void> {
   }
 }
 
+// Milestone 4: mirror every checkout session into the local IndexedDB ledger database.
+async function persistToIndexedDb(s: CheckoutSession): Promise<void> {
+  try {
+    await saveCheckoutSession(s);
+  } catch {
+    /* IndexedDB unavailable - chrome.storage copy remains authoritative for the live badge */
+  }
+}
+
 // ---------------------------------------------------------------- badge
 
 async function updateBadge(tabId: number, s: CheckoutSession | null): Promise<void> {
@@ -141,6 +151,7 @@ async function handleTrapFindings(
     tabId,
   );
   await saveSession(tabId, next);
+  await persistToIndexedDb(next);
   await updateBadge(tabId, next);
   return next;
 }
@@ -156,6 +167,7 @@ async function handleSnapshot(tabId: number, snap: StageSnapshot): Promise<Check
   }
   const next = applySnapshot(prev, snap, tabId);
   await saveSession(tabId, next);
+  await persistToIndexedDb(next);
   await updateBadge(tabId, next);
   return next;
 }
@@ -205,11 +217,45 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse)
     })();
     return true;
   }
+  if (msg.type === "PT_GET_DOM_SNAPSHOT") {
+    void (async () => {
+      const tabId = msg.tabId ?? (await activeTabId());
+      if (tabId === null) {
+        sendResponse({ snapshot: "", url: "" });
+        return;
+      }
+      try {
+        const res = (await chrome.tabs.sendMessage(tabId, { type: "PT_CAPTURE_DOM" }, { frameId: 0 })) as { snapshot?: string; url?: string } | undefined;
+        sendResponse({ snapshot: res?.snapshot ?? "", url: res?.url ?? "" });
+      } catch {
+        sendResponse({ snapshot: "", url: "" });
+      }
+    })();
+    return true;
+  }
+  if (msg.type === "PT_RECORD_SAVINGS") {
+    void (async () => {
+      if (!isSavingsUserAction(msg.userAction)) {
+        sendResponse({ ok: false, error: "invalid action" });
+        return;
+      }
+      const tabId = msg.tabId ?? (await activeTabId());
+      const session = tabId === null ? null : await loadTabSession(tabId);
+      try {
+        const amounts = savingsForAction(session, msg.userAction);
+        const entry = await recordSavingsEntry({ merchantDomain: session?.origin ?? "", userAction: msg.userAction, ...amounts });
+        sendResponse({ ok: true, entry });
+      } catch (e) {
+        sendResponse({ ok: false, error: String(e) });
+      }
+    })();
+    return true;
+  }
   if (msg.type === "PT_GET_STATUS") {
     void readActive().then((activeTabs) => {
       const status: ExtensionStatus = {
         version: chrome.runtime.getManifest().version,
-        milestone: "M3",
+        milestone: "M4",
         zeroEgress: true,
         activeTabs,
       };

@@ -50,7 +50,7 @@ export function main(): void {
   }
   markActive();
   announce();
-  // Milestone 2: multi-step price observer (top frame only). Runs strictly after the payment-frame
+  // Milestone 2+: multi-step price observer (top frame + same-origin non-payment checkout iframes). Runs strictly after the payment-frame
   // early exit above, and skips every element for which isSensitivePaymentElement / isPaymentIframeElement is true.
   try {
     startPriceObserver();

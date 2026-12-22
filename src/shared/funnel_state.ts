@@ -106,7 +106,7 @@ export function applySnapshot(prev: CheckoutSession | null, snap: StageSnapshot,
     else if (snap.subtotalCents !== null) s.advertisedPriceCents = snap.subtotalCents;
   }
 
-  if (classified.length || snap.totalCents !== null) {
+  if (classified.length || snap.totalCents !== null || snap.subtotalCents !== null) {
     let tax = 0;
     let shipping = 0;
     let junk = 0;
@@ -126,7 +126,7 @@ export function applySnapshot(prev: CheckoutSession | null, snap: StageSnapshot,
     s.legitimateTaxCents = tax;
     s.shippingCents = shipping;
     s.junkFeesCents = junk;
-    s.currentTotalCents = snap.totalCents ?? totalRow ?? (s.lineItems.length ? sumAll : s.currentTotalCents);
+    s.currentTotalCents = snap.totalCents ?? totalRow ?? (s.lineItems.length ? sumAll : (snap.subtotalCents ?? s.currentTotalCents));
   }
 
   s.dripFeeRatioPct = computeDripFeeRatioPct(s.junkFeesCents, s.advertisedPriceCents);

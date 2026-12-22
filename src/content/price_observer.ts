@@ -1,9 +1,11 @@
 /**
- * Multi-step price observer (Milestone 2).
+ * Multi-step price observer (Milestone 2 + Public-Store Hardening).
  *
  * - Captures the advertised price on product/listing pages: schema.org/Offer JSON-LD,
  *   OpenGraph/product meta tags, then semantic DOM selectors.
- * - Extracts order-summary line items (light DOM + open Shadow DOM) on cart/shipping/review steps.
+ * - Extracts order-summary line items (light DOM + open Shadow DOM) on cart/shipping/review steps,
+ *   excluding page chrome (header/nav/footer), promotional links, and unselected upsell options.
+ * - Detects SPA cart drawers and same-origin non-payment checkout iframes.
  * - Watches for DOM changes with a throttled MutationObserver and measures its own runtime
  *   with performance.now() so per-step overhead stays well under 50 ms.
  * - Sends a structured StageSnapshot to the background service worker (local runtime messaging only).
@@ -13,12 +15,33 @@
  * are never read.
  */
 import type { AdvertisedSource, CheckoutStage, RawLineItem, StageSnapshot } from "../shared/types";
-import { isPaymentIframeElement, isSensitivePaymentElement } from "../shared/payment_boundary";
+import { isPaymentFrame, isPaymentIframeElement, isSensitivePaymentElement } from "../shared/payment_boundary";
 import { classifyLabel, parseMoneyToCents } from "../shared/fee_classifier";
 
 const STAGES: CheckoutStage[] = ["product", "cart", "shipping", "review"];
 const THROTTLE_MS = 150;
 const MAX_ELEMENTS = 4000;
+
+const CHROME_SELECTOR =
+  'header, nav, footer, [role="navigation"], [role="banner"], [role="contentinfo"], [class*="mega-menu" i], [class*="nav-menu" i]';
+
+const CART_DRAWER_SELECTOR =
+  '[role="dialog"], [aria-modal="true"], [class*="cart-drawer" i], [id*="cart-drawer" i], [class*="cartdrawer" i], [class*="minicart" i], [class*="mini-cart" i], [class*="drawer-cart" i], cart-drawer, [data-cart-drawer]';
+
+const PROMO_LABEL_RE =
+  /\b(under|over|above|starting\s+at|up\s+to|spend\s+more|away\s+from\s+free\s+shipping|to\s+unlock\s+free\s+shipping)\s*$/i;
+
+const PROMO_FULL_RE =
+  /\b(gifts?|ebooks?|books?|shop|items?|deals?|styles?|products?|toys?|gear|clothes?|sale|save|offers?|free\s+shipping)\s+(on\s+orders?\s+)?(under|over|above|starting\s+at|up\s+to|when\s+you\s+spend)\b/i;
+
+const SUMMARY_LABEL_RE =
+  /^\s*(subtotal|estimated\s+subtotal|bag\s+subtotal|cart\s+subtotal|shipping|estimated\s+shipping|standard\s+shipping|delivery|tax|estimated\s+tax|sales\s+tax|vat|estimated\s+total|order\s+total|grand\s+total|total)\b/i;
+
+const LISTING_PATH_RE =
+  /^\/(d|search|collections?|categor(?:y|ies)|cat|browse|discover|directory|results)(\/|$)/i;
+
+const SAME_ORIGIN_CHECKOUT_FRAME_RE =
+  /\/(checkout|cart|shopping[-_]?cart|order|ticket|summary|bag|basket|billing)/i;
 
 export interface ObserverStats {
   runs: number;
@@ -40,6 +63,51 @@ function isSkipped(el: Element): boolean {
   return false;
 }
 
+/** True if an element lives inside site navigation/header/footer chrome (excluding cart drawers mounted in header). */
+export function isNavOrChrome(el: Element): boolean {
+  try {
+    if (typeof el.closest !== "function") return false;
+    const chromeAnc = el.closest(CHROME_SELECTOR);
+    if (!chromeAnc) return false;
+    const drawer = el.closest(CART_DRAWER_SELECTOR);
+    if (drawer && chromeAnc.contains(drawer)) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** True if an element represents an unselected radio/checkbox/option upsell control. */
+export function isUnselectedOptionRow(el: Element): boolean {
+  try {
+    if (el.tagName === "OPTION") {
+      return !(el as HTMLOptionElement).selected;
+    }
+    if (el.tagName === "SELECT" || (typeof el.closest === "function" && el.closest("select"))) {
+      return true;
+    }
+    if (el.getAttribute("aria-checked") === "false" || el.getAttribute("aria-selected") === "false") {
+      return true;
+    }
+    const inputs = Array.from(el.querySelectorAll('input[type="radio"], input[type="checkbox"]')) as HTMLInputElement[];
+    if (inputs.length > 0 && inputs.every((inp) => !inp.checked)) {
+      return true;
+    }
+    if (el.tagName === "LABEL") {
+      const forId = el.getAttribute("for");
+      if (forId && el.ownerDocument) {
+        const target = el.ownerDocument.getElementById(forId) as HTMLInputElement | null;
+        if (target && (target.type === "radio" || target.type === "checkbox") && !target.checked) {
+          return true;
+        }
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return false;
+}
+
 /** Collect elements from the light DOM and any open shadow roots, skipping payment elements/iframes. */
 export function collectElements(root: Document | ShadowRoot | Element = document): Element[] {
   const out: Element[] = [];
@@ -52,38 +120,145 @@ export function collectElements(root: Document | ShadowRoot | Element = document
     }
     for (const c of Array.from(node.children)) visit(c);
   };
-  const children = typeof Document !== "undefined" && root instanceof Document ? (root.documentElement ? [root.documentElement] : []) : Array.from(root.children);
+  const children =
+    typeof Document !== "undefined" && root instanceof Document
+      ? root.documentElement
+        ? [root.documentElement]
+        : []
+      : Array.from(root.children);
   for (const c of children) visit(c);
   return out;
 }
 
 function textOf(el: Element): string {
-  // textContent never exposes <input> values; still, skip sensitive descendants defensively.
+  // textContent never exposes <input> values; still, skip sensitive descendants and <select> dropdowns defensively.
   let t = "";
   for (const n of Array.from(el.childNodes)) {
     if (n.nodeType === 3) t += n.nodeValue ?? "";
     else if (n.nodeType === 1) {
       const e = n as Element;
-      if (isSkipped(e)) continue;
+      if (isSkipped(e) || e.tagName === "SELECT" || e.tagName === "OPTION" || e.tagName === "DEL" || e.tagName === "S") continue;
       t += " " + textOf(e) + " ";
       if (e.shadowRoot) for (const c of Array.from(e.shadowRoot.children)) t += " " + textOf(c) + " ";
     }
   }
-  if (el.shadowRoot && el.childNodes.length === 0) for (const c of Array.from(el.shadowRoot.children)) t += " " + textOf(c) + " ";
+  if (el.shadowRoot && el.childNodes.length === 0) {
+    for (const c of Array.from(el.shadowRoot.children)) t += " " + textOf(c) + " ";
+  }
   return t.replace(/\s+/g, " ").trim();
 }
 
-export function detectStage(doc: Document = document, path: string = location.pathname): CheckoutStage | null {
+function isElementVisible(el: Element): boolean {
+  try {
+    if (el.hasAttribute("hidden")) return false;
+    if (el.getAttribute("aria-hidden") === "true") return false;
+    const htmlEl = el as HTMLElement;
+    if (htmlEl.style && (htmlEl.style.display === "none" || htmlEl.style.visibility === "hidden")) return false;
+    const win = el.ownerDocument?.defaultView;
+    if (win && typeof win.getComputedStyle === "function") {
+      const cs = win.getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return false;
+    }
+    const isJsdom = typeof navigator !== "undefined" && /jsdom|happy-dom/i.test(navigator.userAgent || "");
+    if (!isJsdom && typeof el.getBoundingClientRect === "function") {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 && rect.height <= 0) return false;
+    }
+  } catch {
+    /* ignore */
+  }
+  return true;
+}
+
+const MONEY_RE = /(?:[-\u2212]?\s*[$\u20ac\u00a3\u00a5]\s*\d[\d.,\s]*|\b\d+[.,]\d{2}\b|^\s*free\s*$)/i;
+
+/** Detect an open SPA cart drawer/dialog containing subtotal/total and/or checkout CTA. */
+export function findOpenCartDrawer(
+  doc: Document = document,
+  search: string = typeof location !== "undefined" ? location.search : "",
+): Element | null {
+  try {
+    const querySignalsCartDrawer = /[?&](openCartDrawer|cart_drawer|showCart)=(true|1)/i.test(search || "");
+    const candidates = Array.from(doc.querySelectorAll(CART_DRAWER_SELECTOR));
+    for (const el of candidates) {
+      if (isSkipped(el) || !isElementVisible(el)) continue;
+      const txt = textOf(el);
+      if (!txt || txt.length < 4) continue;
+      const hasCartWords =
+        /(subtotal|estimated\s+total|order\s+total|your\s+cart|your\s+bag|shopping\s+cart|shopping\s+bag|cart\s*\(\d+\)|bag\s*\(\d+\))/i.test(
+          txt,
+        );
+      const hasCheckoutCta = /(checkout|check\s+out|proceed\s+to|view\s+cart|go\s+to\s+cart)/i.test(txt);
+      const hasMoney = MONEY_RE.test(txt);
+      if ((hasCartWords && (hasCheckoutCta || hasMoney)) || (querySignalsCartDrawer && (hasCartWords || hasCheckoutCta || hasMoney))) {
+        return el;
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/**
+ * True if this window is allowed to run the price observer:
+ * - Always allowed in the top frame (after payment-frame early exit).
+ * - Allowed in a same-origin, non-payment child iframe whose URL path looks like a checkout/cart/order-summary frame.
+ * - Cross-origin iframes and all payment iframes are strictly excluded.
+ */
+export function isAllowedSameOriginCheckoutFrame(win: Window = window): boolean {
+  try {
+    if (win.top === win) return true;
+    if (isPaymentFrame(win.location.href)) return false;
+    let sameOrigin = false;
+    try {
+      sameOrigin = Boolean(
+        win.location.origin &&
+          win.location.origin !== "null" &&
+          win.top &&
+          win.top.location.origin === win.location.origin,
+      );
+    } catch {
+      return false; // cross-origin SecurityError -> strictly excluded
+    }
+    if (!sameOrigin) return false;
+    return SAME_ORIGIN_CHECKOUT_FRAME_RE.test(win.location.pathname || "");
+  } catch {
+    return false;
+  }
+}
+
+export function detectStage(
+  doc: Document = document,
+  path: string = typeof location !== "undefined" ? location.pathname : "",
+  search: string = typeof location !== "undefined" ? location.search : "",
+): CheckoutStage | null {
   const attr = (doc.documentElement?.getAttribute("data-stage") || doc.body?.getAttribute("data-stage") || "").toLowerCase();
   if ((STAGES as string[]).includes(attr)) return attr as CheckoutStage;
-  const p = path.toLowerCase();
+
+  // Open SPA cart drawer takes precedence over underlying product/home URL
+  if (findOpenCartDrawer(doc, search)) return "cart";
+
+  const p = (path || "").toLowerCase();
   const seg = p.split("/").filter(Boolean).pop() ?? "";
-  if (/^(product|products|item|listing|dp|p)$/.test(seg) || /\/(product|products|item|listing|dp)\//.test(p)) return "product";
-  if (/^(cart|bag|basket)$/.test(seg) || /\/(cart|bag|basket)(\/|$)/.test(p)) return "cart";
+
   if (/^(shipping|delivery)$/.test(seg)) return "shipping";
-  if (/^(review|payment|checkout|confirm|order-review)$/.test(seg)) return "review";
-  // Semantic fallback: a product offer without an order summary is a product page.
-  if (doc.querySelector('script[type="application/ld+json"]') && !doc.querySelector(".summary, [data-order-summary], #order-summary")) return "product";
+  if (/^(review|payment|checkout|confirm|order-review|checkout-external)$/.test(seg)) return "review";
+  if (/^(shopping[-_]?cart|cart|bag|basket|shopping[-_]?bag)$/.test(seg)) return "cart";
+  if (/^(product|products|item|listing|dp|p)$/.test(seg)) return "product";
+
+  if (/\/(shopping[-_]?cart|cart|bag|basket|shopping[-_]?bag)(\/|$)/.test(p)) return "cart";
+  if (/\/(checkout|checkout-external|order-review|order-summary)(\/|$)/.test(p)) return "review";
+  if (/\/(product|products|item|listing|dp|p)\//.test(p)) return "product";
+
+  // Semantic fallback: avoid mistaking search/category listing pages for product pages.
+  if (
+    !LISTING_PATH_RE.test(p) &&
+    doc.querySelector('script[type="application/ld+json"]') &&
+    !doc.querySelector(".summary, [data-order-summary], #order-summary")
+  ) {
+    return "product";
+  }
   if (doc.querySelector(".summary, [data-order-summary], #order-summary, [data-testid='order-total']")) return "review";
   return null;
 }
@@ -113,7 +288,12 @@ function priceFromJsonLd(doc: Document): number | null {
       }
       const spec = o["priceSpecification"];
       if (spec) {
-        const v = findOffer(Array.isArray(spec) ? spec.map((s) => ({ ...(s as object), "@type": "Offer" })) : { ...(spec as object), "@type": "Offer" }, depth + 1);
+        const v = findOffer(
+          Array.isArray(spec)
+            ? spec.map((s) => ({ ...(s as object), "@type": "Offer" }))
+            : { ...(spec as object), "@type": "Offer" },
+          depth + 1,
+        );
         if (v !== null) return v;
       }
     }
@@ -138,7 +318,12 @@ function priceFromJsonLd(doc: Document): number | null {
 }
 
 function priceFromMeta(doc: Document): number | null {
-  for (const sel of ['meta[property="product:price:amount"]', 'meta[property="og:price:amount"]', 'meta[name="twitter:data1"]', 'meta[itemprop="price"]']) {
+  for (const sel of [
+    'meta[property="product:price:amount"]',
+    'meta[property="og:price:amount"]',
+    'meta[name="twitter:data1"]',
+    'meta[itemprop="price"]',
+  ]) {
     const m = doc.querySelector(sel);
     const c = m ? parseMoneyToCents(m.getAttribute("content")) : null;
     if (c !== null && c > 0) return c;
@@ -161,6 +346,7 @@ const DOM_PRICE_SELECTORS = [
 function priceFromDom(elements: Element[]): number | null {
   for (const sel of DOM_PRICE_SELECTORS) {
     for (const el of elements) {
+      if (isNavOrChrome(el)) continue;
       let hit = false;
       try {
         hit = el.matches(sel);
@@ -189,8 +375,6 @@ export function captureAdvertisedPrice(doc: Document, elements: Element[]): { ce
   return { cents: null, source: null };
 }
 
-const MONEY_RE = /(?:[-\u2212]?\s*[$\u20ac\u00a3\u00a5]\s*\d[\d.,\s]*|\b\d+[.,]\d{2}\b|^\s*free\s*$)/i;
-
 function amountOf(el: Element): number | null {
   const content = el.getAttribute("content") || el.getAttribute("data-amount") || el.getAttribute("data-price-cents");
   if (el.hasAttribute("data-price-cents")) {
@@ -209,9 +393,15 @@ function amountOf(el: Element): number | null {
 const LABEL_HINT = /(label|name|title|desc)/i;
 const AMOUNT_HINT = /(amt|amount|price|value|cost|total)/i;
 
+function isMeaningfulCell(el: Element): boolean {
+  if (isSkipped(el)) return false;
+  if (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "OPTION") return false;
+  return textOf(el).length > 0 || el.hasAttribute("data-price-cents") || el.hasAttribute("data-amount");
+}
+
 function splitLabelAmount(row: Element): { label: string; amountCents: number } | null {
-  const kids = Array.from(row.children).filter((k) => !isSkipped(k));
-  const shadowKids = row.shadowRoot ? Array.from(row.shadowRoot.children).filter((k) => !isSkipped(k)) : [];
+  const kids = Array.from(row.children).filter(isMeaningfulCell);
+  const shadowKids = row.shadowRoot ? Array.from(row.shadowRoot.children).filter(isMeaningfulCell) : [];
   const cells = [...kids, ...shadowKids];
   if (cells.length < 2) {
     // Single-container rows like "Service Fee .... $4.00"
@@ -219,7 +409,7 @@ function splitLabelAmount(row: Element): { label: string; amountCents: number } 
     const m = /^(.*?)\s*((?:[-\u2212]\s*)?[$\u20ac\u00a3]\s*\d[\d.,]*|free)\s*$/i.exec(t);
     if (!m) return null;
     const amount = parseMoneyToCents(m[2]);
-    const label = (m[1] || "").trim();
+    const label = (m[1] || "").replace(/[:\-\u2013\u2014]+$/, "").trim();
     return label && amount !== null ? { label, amountCents: amount } : null;
   }
   let amountEl: Element | null = null;
@@ -252,12 +442,32 @@ function splitLabelAmount(row: Element): { label: string; amountCents: number } 
     }
   }
   if (!labelEl) labelEl = cells.find((c) => c !== amountEl && textOf(c).length > 0) ?? null;
-  const label = labelEl ? textOf(labelEl) : "";
+  const label = labelEl ? textOf(labelEl).replace(/[:\-\u2013\u2014]+$/, "").trim() : "";
   if (!label || label.length > 120) return null;
   return { label, amountCents: amount };
 }
 
+function isPromoRow(el: Element, label: string): boolean {
+  if (PROMO_LABEL_RE.test(label)) return true;
+  const full = textOf(el);
+  if (PROMO_FULL_RE.test(full)) return true;
+  if (el.tagName === "A") return true;
+  return false;
+}
+
 const ROW_SELECTOR = "tr, li, dl > div, .line-item, .summary-line, .summary-row, [data-line-item], [data-line-kind], dt";
+
+function isFlexSummaryRow(el: Element): boolean {
+  const tag = el.tagName;
+  if (tag !== "DIV" && tag !== "P" && tag !== "SECTION") return false;
+  if (el.querySelector("tr, li, table, dl")) return false;
+  const kids = Array.from(el.children).filter(isMeaningfulCell);
+  if (kids.length < 2 || kids.length > 4) return false;
+  const txt = textOf(el);
+  if (!txt || txt.length > 140) return false;
+  // Require at least one child to start with a known summary label (Subtotal, Shipping, Estimated total, Total, Tax, etc.)
+  return kids.some((k) => SUMMARY_LABEL_RE.test(textOf(k)));
+}
 
 export interface SummaryExtraction {
   lines: RawLineItem[];
@@ -265,32 +475,79 @@ export interface SummaryExtraction {
   totalCents: number | null;
 }
 
-export function extractSummary(elements: Element[]): SummaryExtraction {
+function extractSummaryFromPool(elements: Element[]): SummaryExtraction {
   const lines: RawLineItem[] = [];
   let subtotalCents: number | null = null;
   let totalCents: number | null = null;
   const seenRows = new Set<Element>();
+
   for (const el of elements) {
+    if (seenRows.has(el)) continue;
+    if (isNavOrChrome(el)) continue;
+    if (isUnselectedOptionRow(el)) continue;
+
+    // WooCommerce shipping row: <tr class="woocommerce-shipping-totals shipping"><th>Shipping</th><td><ul><li>...</li></ul></td></tr>
+    if (
+      el.tagName === "TR" &&
+      (el.classList.contains("shipping") || el.classList.contains("woocommerce-shipping-totals"))
+    ) {
+      const td = el.querySelector("td");
+      if (td) {
+        const lis = Array.from(td.querySelectorAll("li"));
+        let selectedLi: Element | null = null;
+        for (const li of lis) {
+          const checked = li.querySelector('input[type="radio"]:checked, input[type="checkbox"]:checked');
+          if (checked) {
+            selectedLi = li;
+            break;
+          }
+        }
+        if (!selectedLi) {
+          selectedLi = lis.find((li) => Boolean(li.querySelector('input[type="hidden"]')) && amountOf(li) !== null) ?? null;
+        }
+        if (!selectedLi && lis.length === 1 && amountOf(lis[0]!) !== null) {
+          selectedLi = lis[0]!;
+        }
+        const target = selectedLi ?? td;
+        const amt = amountOf(target);
+        if (amt !== null) {
+          const thText = el.querySelector("th") ? textOf(el.querySelector("th")!) : "";
+          const label = thText && /shipping|delivery/i.test(thText) ? thText : "Shipping";
+          lines.push({ label, amountCents: amt });
+          seenRows.add(el);
+          for (const li of lis) seenRows.add(li);
+          continue;
+        }
+      }
+    }
+
     let isRow = false;
     try {
       isRow = el.matches(ROW_SELECTOR);
     } catch {
       isRow = false;
     }
-    if (!isRow || seenRows.has(el)) continue;
+    if (!isRow) {
+      isRow = isFlexSummaryRow(el);
+    }
+    if (!isRow) continue;
+
     // Skip nested rows (a li containing a table etc.) - prefer the innermost row.
     if (el.querySelector("tr, li")) continue;
+
     let pair: { label: string; amountCents: number } | null;
     if (el.tagName === "DT") {
       const dd = el.nextElementSibling;
       if (!dd || dd.tagName !== "DD") continue;
-      const label = textOf(el);
+      const label = textOf(el).replace(/[:\-\u2013\u2014]+$/, "").trim();
       const amount = amountOf(dd);
       pair = label && amount !== null ? { label, amountCents: amount } : null;
     } else {
       pair = splitLabelAmount(el);
     }
     if (!pair) continue;
+    if (isPromoRow(el, pair.label)) continue;
+
     seenRows.add(el);
     const cat = classifyLabel(pair.label);
     if (cat === "total" || el.classList.contains("total") || el.querySelector('[data-testid="order-total"]')) {
@@ -305,11 +562,32 @@ export function extractSummary(elements: Element[]): SummaryExtraction {
     }
     lines.push({ label: pair.label, amountCents: pair.amountCents });
   }
+
   if (totalCents === null) {
-    const t = elements.find((e) => e.getAttribute("data-testid") === "order-total" || e.matches("[data-order-total]"));
+    const t = elements.find(
+      (e) => !isNavOrChrome(e) && (e.getAttribute("data-testid") === "order-total" || e.matches("[data-order-total]")),
+    );
     if (t) totalCents = amountOf(t);
   }
   return { lines, subtotalCents, totalCents };
+}
+
+export function extractSummary(elements: Element[], doc?: Document): SummaryExtraction {
+  const nonChrome = elements.filter((el) => !isNavOrChrome(el));
+  // Prefer scoping to <main> when present and non-empty so page sidebars/chrome don't pollute cart totals.
+  if (doc) {
+    const mainEl = doc.querySelector("main, [role='main']");
+    if (mainEl) {
+      const mainPool = nonChrome.filter((el) => mainEl.contains(el));
+      if (mainPool.length > 0) {
+        const res = extractSummaryFromPool(mainPool);
+        if (res.totalCents !== null || res.subtotalCents !== null || res.lines.length > 0) {
+          return res;
+        }
+      }
+    }
+  }
+  return extractSummaryFromPool(nonChrome);
 }
 
 function fixtureIdOf(doc: Document, path: string): string | null {
@@ -322,7 +600,7 @@ function fixtureIdOf(doc: Document, path: string): string | null {
 /** Build a snapshot for the current page. Returns the snapshot and records timing. */
 export function captureSnapshot(isTopFrame: boolean): StageSnapshot | null {
   const t0 = performance.now();
-  const stage = detectStage();
+  const stage = detectStage(document, location.pathname, location.search);
   if (!stage) return null;
   const path = location.pathname;
   const elements = collectElements(document);
@@ -336,7 +614,17 @@ export function captureSnapshot(isTopFrame: boolean): StageSnapshot | null {
     advertisedPriceCents = a.cents;
     advertisedSource = a.source;
   } else {
-    const s = extractSummary(elements);
+    const drawer = stage === "cart" ? findOpenCartDrawer(document, location.search) : null;
+    let s: SummaryExtraction | null = null;
+    if (drawer) {
+      const drawerRes = extractSummary(collectElements(drawer));
+      if (drawerRes.totalCents !== null || drawerRes.subtotalCents !== null || drawerRes.lines.length > 0) {
+        s = drawerRes;
+      }
+    }
+    if (!s) {
+      s = extractSummary(elements, document);
+    }
     lines = s.lines;
     subtotalCents = s.subtotalCents;
     totalCents = s.totalCents;
@@ -363,7 +651,7 @@ export function captureSnapshot(isTopFrame: boolean): StageSnapshot | null {
 }
 
 function signature(s: StageSnapshot): string {
-  return JSON.stringify([s.stage, s.path, s.advertisedPriceCents, s.totalCents, s.lines]);
+  return JSON.stringify([s.stage, s.path, s.advertisedPriceCents, s.subtotalCents, s.totalCents, s.lines]);
 }
 
 function send(snapshot: StageSnapshot): void {
@@ -380,7 +668,7 @@ function send(snapshot: StageSnapshot): void {
 /** Attach the observer. Must only be called after the payment-frame early exit. */
 export function startPriceObserver(): void {
   const isTopFrame = window.top === window;
-  if (!isTopFrame) return; // checkout summaries live in the top frame; child frames are not needed
+  if (!isTopFrame && !isAllowedSameOriginCheckoutFrame(window)) return;
   let lastSig = "";
   let timer: ReturnType<typeof setTimeout> | null = null;
   let lastRun = 0;

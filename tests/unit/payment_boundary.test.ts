@@ -119,3 +119,47 @@ describe("isPaymentIframeElement", () => {
     expect(isPaymentIframeElement(stub("div", { src: "/payment-iframe/stripe" }))).toBe(false);
   });
 });
+
+describe("payment_denylist.json — public-store helper CDN & wallet frames (P0)", () => {
+  it("lists all added Stripe helper CDN, hCaptcha, and wallet/BNPL hosts", () => {
+    for (const d of [
+      "stripecdn.com",
+      "stripe.network",
+      "hcaptcha.com",
+      "shopifycs.com",
+      "shop.app",
+      "klarna.com",
+      "afterpay.com",
+      "checkout.com",
+    ]) {
+      expect(PAYMENT_DENYLIST.paymentFrameHosts).toContain(d);
+    }
+  });
+
+  it.each([
+    "https://b.stripecdn.com/stripethirdparty-srv/assets/v31.6/ApplePay.html",
+    "https://b.stripecdn.com/stripethirdparty-srv/assets/v31.6/GooglePay.html",
+    "https://b.stripecdn.com/stripethirdparty-srv/assets/v31.6/HCaptchaInvisible.html",
+    "https://m.stripecdn.com/assets/frame.html",
+    "https://m.stripe.network/inner.html",
+    "https://newassets.hcaptcha.com/captcha/v1/abc/static/hcaptcha.html",
+    "https://hcaptcha.com/checksiteconfig",
+    "https://checkout.shopifycs.com/number",
+    "https://pay.shop.app/checkout",
+    "https://js.klarna.com/web-sdk/v1/klarna.html",
+    "https://portal.afterpay.com/checkout",
+    "https://js.checkout.com/frames/v2/card.html",
+  ])("flags helper/wallet frame %s", (url) => {
+    expect(isPaymentFrame(url)).toBe(true);
+    expect(shouldExitFrame(url, { isChildFrame: true, referrer: "https://barefootbuttons.com/cart/" })).toBe(true);
+  });
+
+  it("exits about:blank child frames whose referrer is a helper payment frame", () => {
+    expect(
+      shouldExitFrame("about:blank", {
+        isChildFrame: true,
+        referrer: "https://b.stripecdn.com/stripethirdparty-srv/assets/v31.6/HCaptchaInvisible.html",
+      }),
+    ).toBe(true);
+  });
+});

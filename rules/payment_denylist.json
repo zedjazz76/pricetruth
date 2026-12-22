@@ -17,7 +17,15 @@
     "js.squareup.com",
     "web.squarecdn.com",
     "pay.google.com",
-    "applepay.cdn-apple.com"
+    "applepay.cdn-apple.com",
+    "stripecdn.com",
+    "stripe.network",
+    "hcaptcha.com",
+    "shopifycs.com",
+    "shop.app",
+    "klarna.com",
+    "afterpay.com",
+    "checkout.com"
   ],
   "simulatedLocalPaymentFrameHosts": [
     "payment-iframe.local",

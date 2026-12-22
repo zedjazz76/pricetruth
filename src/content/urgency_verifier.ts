@@ -365,6 +365,30 @@ interface StoredTimerState {
   verdict?: TimerVerdict;
 }
 
+const LISTING_PATH_RE = /^\/(d|search|collections?|categor(?:y|ies)|cat|browse|discover|directory|results)(\/|$)/i;
+const FLOW_PATH_RE = /\/(product|products|item|cart|shopping[-_]?cart|checkout|checkout-external|shipping|review|bag|basket|p|dp|e)\b/i;
+
+/**
+ * Only run active urgency-timer verification on checkout funnel stages (product, cart, shipping, review).
+ * Explicitly excludes search/category/directory listing pages (e.g. /d/..., /search, /collections, /category)
+ * where differing item timestamps across reloads can mimic a resetting timer.
+ */
+export function isEligibleForUrgencyVerification(
+  doc: Document = document,
+  path: string = typeof location !== "undefined" ? location.pathname : "",
+  search: string = typeof location !== "undefined" ? location.search : "",
+): boolean {
+  const explicitStage = (doc.documentElement?.getAttribute("data-stage") || doc.body?.getAttribute("data-stage") || "").toLowerCase();
+  if (explicitStage === "product" || explicitStage === "cart" || explicitStage === "shipping" || explicitStage === "review") {
+    return true;
+  }
+  if (LISTING_PATH_RE.test(path) && !FLOW_PATH_RE.test(path)) {
+    return false;
+  }
+  const stage = detectStage(doc, path, search);
+  return stage === "product" || stage === "cart" || stage === "shipping" || stage === "review";
+}
+
 export function startUrgencyVerifier(): void {
   if (typeof window === "undefined" || window !== window.top) return;
   if (isPaymentFrame(location.href)) return;
@@ -377,6 +401,7 @@ export function startUrgencyVerifier(): void {
   let evaluated = false;
 
   const evaluate = async (): Promise<void> => {
+    if (!isEligibleForUrgencyVerification(document, location.pathname, location.search)) return;
     const timers = findCountdownElements(document);
     if (!timers.length) return;
     const primary = timers[0]!;

@@ -9,6 +9,7 @@
  */
 import type { CheckoutSession, ExtensionStatus, RuntimeMessage, StageSnapshot } from "../shared/types";
 import { applySnapshot, applyTrapFindings, badgeFor } from "../shared/funnel_state";
+import { isPaymentFrame } from "../shared/payment_boundary";
 import { saveCheckoutSession, recordSavingsEntry, isSavingsUserAction, savingsForAction } from "../shared/storage";
 
 const ACTIVE_KEY = "pt_active_tabs";
@@ -199,7 +200,17 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage, sender, sendResponse)
   }
   if (msg.type === "PT_STAGE_SNAPSHOT") {
     const tabId = sender.tab?.id;
-    if (tabId === undefined || !sender.tab || sender.frameId !== 0 || !validSnapshot(msg.snapshot)) return false;
+    if (tabId === undefined || !sender.tab || !validSnapshot(msg.snapshot)) return false;
+    if (sender.frameId !== 0) {
+      if (!sender.url || !sender.tab.url || isPaymentFrame(sender.url)) return false;
+      try {
+        const fu = new URL(sender.url);
+        const tu = new URL(sender.tab.url);
+        if (fu.origin !== tu.origin || fu.origin !== msg.snapshot.origin) return false;
+      } catch {
+        return false;
+      }
+    }
     void enqueue(tabId, () => handleSnapshot(tabId, msg.snapshot));
     return false;
   }

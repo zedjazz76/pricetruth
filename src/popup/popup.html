@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PriceTruth</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main>
+      <h1>PriceTruth</h1>
+      <p class="tagline">Local checkout auditor &middot; zero telemetry &middot; zero affiliate links</p>
+      <dl>
+        <dt>Status</dt>
+        <dd id="pt-status">Loading&hellip;</dd>
+        <dt>Version</dt>
+        <dd id="pt-version">&ndash;</dd>
+        <dt>Milestone</dt>
+        <dd id="pt-milestone">&ndash;</dd>
+        <dt>Network egress</dt>
+        <dd id="pt-egress">Blocked (connect-src 'none')</dd>
+        <dt>Tabs audited (session)</dt>
+        <dd id="pt-tabs">&ndash;</dd>
+      </dl>
+      <p class="note">Payment card fields and payment-processor iframes are never read.</p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

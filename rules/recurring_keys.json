@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "description": "Allowlisted payload keys/values indicating a recurring subscription, plus UI phrases implying a one-time purchase. Used from Milestone 3.",
+  "payloadKeys": [
+    "recurring",
+    "auto_renew",
+    "autorenew",
+    "autoRenew",
+    "subscription",
+    "subscription_interval",
+    "billing_interval",
+    "billing_cycle",
+    "billing_period",
+    "plan_type",
+    "is_subscription",
+    "renewal"
+  ],
+  "truthyValues": [
+    true,
+    "true",
+    "1",
+    1,
+    "yes",
+    "on"
+  ],
+  "recurringEnumValues": [
+    "monthly",
+    "yearly",
+    "annual",
+    "weekly",
+    "quarterly",
+    "subscription",
+    "recurring"
+  ],
+  "oneTimeUiPhrases": [
+    "one-time purchase",
+    "one time purchase",
+    "one-time payment",
+    "single payment",
+    "buy once",
+    "pay once"
+  ],
+  "precheckedAddonPatterns": [
+    "protection plan",
+    "warranty",
+    "vip",
+    "membership",
+    "club",
+    "shipping insurance",
+    "insurance",
+    "auto-ship",
+    "subscribe"
+  ],
+  "payloadKeyAllowlistOnly": true
+}

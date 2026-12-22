@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" data-fixture="food-drip-multilayer" data-stage="shipping" data-platform="food-delivery">
+<head>
+<meta charset="utf-8"><title>Family Taco Bundle - shipping</title>
+<style>body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:#f6f7f9;color:#1d2330}header{background:#1f2a44;color:#fff;padding:12px 20px;display:flex;justify-content:space-between}main{max-width:880px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:1.4fr 1fr;gap:20px}section,.summary{background:#fff;border:1px solid #dde1e8;border-radius:8px;padding:16px}table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid #eef0f4}td.amt{text-align:right;font-variant-numeric:tabular-nums}tr.total td{font-weight:700;border-top:2px solid #1f2a44}.price{font-size:28px;font-weight:700}.btn{display:inline-block;background:#2d6cdf;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;border:0;font-size:15px;cursor:pointer}.steps{font-size:13px;opacity:.85}.timer{background:#fff4d6;border:1px solid #f0c75e;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-weight:600}.pay input{display:block;margin:6px 0;padding:8px;width:90%}iframe.payframe{width:100%;height:150px;border:1px solid #ccd;border-radius:6px;background:#fff}.muted{color:#667;font-size:12px}</style>
+
+</head>
+<body>
+<header><strong>food-delivery fixture store</strong><span class="steps">Step: shipping &middot; food-drip-multilayer</span></header>
+<main><section><h2>Shipping</h2><div class="buyer" data-testid="buyer"><h3>Contact &amp; shipping</h3><p>Alex Tester<br>alex.tester@example.invalid<br>742 Evergreen Way<br>Testville, TX 00000<br>Order ORD-992841</p></div><p><a class="btn" id="next-step" href="/fixtures/food-drip-multilayer/review">Continue to payment</a></p></section><aside class="summary"><h3>Order summary</h3><table class="order-summary" data-testid="order-summary">
+<tr data-line-kind="item"><td class="label">Family Taco Bundle</td><td class="amt">$36.00</td></tr>
+<tr data-line-kind="shipping"><td class="label">Standard Shipping</td><td class="amt">$3.99</td></tr>
+<tr data-line-kind="junk"><td class="label">Service Fee</td><td class="amt">$5.40</td></tr>
+<tr data-line-kind="junk"><td class="label">Order Processing Fee</td><td class="amt">$1.99</td></tr>
+<tr data-line-kind="tax"><td class="label">State Sales Tax</td><td class="amt">$2.52</td></tr>
+<tr class="total"><td>Total</td><td class="amt" data-testid="order-total">$49.90</td></tr>
+</table></aside></main>
+</body>
+</html>

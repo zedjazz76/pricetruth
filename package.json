@@ -1,0 +1,31 @@
+{
+  "name": "pricetruth",
+  "version": "0.1.0",
+  "description": "PriceTruth (INV-024) - 100% local, zero-egress MV3 checkout drip-fee, subscription-trap and fake-urgency auditor",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:e2e": "npm run build && playwright test",
+    "test:all": "npm run build && npm run typecheck && vitest run && playwright test",
+    "fixtures": "node fixtures/server.ts",
+    "licenses": "node scripts/license-audit.mjs"
+  },
+  "dependencies": {
+    "idb": "8.0.4"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "@types/node": "24.19.5",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.1",
+    "vitest": "3.2.7"
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "description": "Deterministic classification of checkout line items: statutory tax / deposit, disclosed shipping, item price / discount, and junk drip fees.",
+  "categories": {
+    "statutory_tax": {
+      "junk": false,
+      "patterns": [
+        "sales tax",
+        "estimated tax",
+        "tax",
+        "vat",
+        "gst",
+        "hst",
+        "pst",
+        "occupancy tax",
+        "city tax",
+        "county tax",
+        "state tax",
+        "local tax"
+      ]
+    },
+    "statutory_deposit": {
+      "junk": false,
+      "patterns": [
+        "bottle deposit",
+        "bottle bill",
+        "crv",
+        "container deposit",
+        "deposit fee (bottle)"
+      ]
+    },
+    "shipping": {
+      "junk": false,
+      "patterns": [
+        "shipping",
+        "standard shipping",
+        "delivery",
+        "standard delivery",
+        "postage",
+        "ground shipping"
+      ]
+    },
+    "discount": {
+      "junk": false,
+      "patterns": [
+        "discount",
+        "promo",
+        "coupon",
+        "savings"
+      ]
+    },
+    "junk_fee": {
+      "junk": true,
+      "patterns": [
+        "service fee",
+        "processing fee",
+        "order processing fee",
+        "order handling fee",
+        "handling fee",
+        "platform fee",
+        "convenience fee",
+        "facility charge",
+        "facility fee",
+        "regulatory response fee",
+        "regulatory recovery fee",
+        "regulatory fee",
+        "surcharge",
+        "technology fee",
+        "fulfillment fee"
+      ]
+    }
+  },
+  "precedence": [
+    "statutory_deposit",
+    "junk_fee",
+    "statutory_tax",
+    "shipping",
+    "discount"
+  ],
+  "notes": "Junk-fee patterns are checked before generic 'tax' so that 'Regulatory Recovery Fee' is not misclassified as statutory tax. Used from Milestone 2."
+}

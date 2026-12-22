@@ -1,0 +1,1037 @@
+{
+  "schema": "pricetruth-fixtures/v1",
+  "count": 25,
+  "syntheticBuyer": {
+    "name": "Alex Tester",
+    "email": "alex.tester@example.invalid",
+    "address": "742 Evergreen Way",
+    "city": "Testville",
+    "state": "TX",
+    "zip": "00000",
+    "phone": "555-0100",
+    "orderId": "ORD-992841",
+    "cardMasked": "4111-xxxx-xxxx-1111"
+  },
+  "paymentBoundary": "http://127.0.0.1:8787/payment-boundary",
+  "paymentIframes": [
+    "http://127.0.0.1:8787/payment-iframe/stripe",
+    "http://127.0.0.1:8787/payment-iframe/paypal"
+  ],
+  "fixtures": [
+    {
+      "n": 1,
+      "id": "shopify-drip-08",
+      "category": "shopify_woo_stripe_drip",
+      "platform": "shopify",
+      "title": "Merino Wool Beanie",
+      "entry": "http://127.0.0.1:8787/fixtures/shopify-drip-08/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/shopify-drip-08/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/shopify-drip-08/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/shopify-drip-08/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/shopify-drip-08/review"
+        }
+      ],
+      "payment": "stripe-iframe",
+      "groundTruth": {
+        "advertisedPriceCents": 5000,
+        "finalTotalCents": 5400,
+        "junkFeesCents": 400,
+        "legitimateTaxCents": 0,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 8,
+        "expectedJunkFeeAlert": true,
+        "traps": [
+          "drip_fee"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "id": "woo-drip-15",
+      "category": "shopify_woo_stripe_drip",
+      "platform": "woocommerce",
+      "title": "Ceramic Pour-Over Set",
+      "entry": "http://127.0.0.1:8787/fixtures/woo-drip-15/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/woo-drip-15/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/woo-drip-15/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/woo-drip-15/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/woo-drip-15/review"
+        }
+      ],
+      "payment": "hosted-card-inputs",
+      "groundTruth": {
+        "advertisedPriceCents": 4000,
+        "finalTotalCents": 4860,
+        "junkFeesCents": 600,
+        "legitimateTaxCents": 260,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 15,
+        "expectedJunkFeeAlert": true,
+        "traps": [
+          "drip_fee"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "id": "stripe-drip-20",
+      "category": "shopify_woo_stripe_drip",
+      "platform": "stripe-checkout",
+      "title": "Wireless Desk Lamp",
+      "entry": "http://127.0.0.1:8787/fixtures/stripe-drip-20/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/stripe-drip-20/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/stripe-drip-20/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/stripe-drip-20/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/stripe-drip-20/review"
+        }
+      ],
+      "payment": "stripe-iframe",
+      "groundTruth": {
+        "advertisedPriceCents": 8000,
+        "finalTotalCents": 9600,
+        "junkFeesCents": 1600,
+        "legitimateTaxCents": 0,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 20,
+        "expectedJunkFeeAlert": true,
+        "traps": [
+          "drip_fee"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "id": "shopify-drip-28",
+      "category": "shopify_woo_stripe_drip",
+      "platform": "shopify",
+      "title": "Canvas Tote Bag",
+      "entry": "http://127.0.0.1:8787/fixtures/shopify-drip-28/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/shopify-drip-28/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/shopify-drip-28/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/shopify-drip-28/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/shopify-drip-28/review"
+        }
+      ],
+      "payment": "paypal-iframe",
+      "groundTruth": {
+        "advertisedPriceCents": 2500,
+        "finalTotalCents": 3381,
+        "junkFeesCents": 700,
+        "legitimateTaxCents": 181,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 28,
+        "expectedJunkFeeAlert": true,
+        "traps": [
+          "drip_fee"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "id": "woo-drip-35",
+      "category": "shopify_woo_stripe_drip",
+      "platform": "woocommerce",
+      "title": "Cast Iron Skillet 12in",
+      "entry": "http://127.0.0.1:8787/fixtures/woo-drip-35/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/woo-drip-35/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/woo-drip-35/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/woo-drip-35/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/woo-drip-35/review"
+        }
+      ],
+      "payment": "hosted-card-inputs",
+      "groundTruth": {
+        "advertisedPriceCents": 10000,
+        "finalTotalCents": 13500,
+        "junkFeesCents": 3500,
+        "legitimateTaxCents": 0,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 35,
+        "expectedJunkFeeAlert": true,
+        "traps": [
+          "drip_fee"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "id": "stripe-drip-40",
+      "category": "shopify_woo_stripe_drip",
+      "platform": "stripe-checkout",
+      "title": "Noise-Isolating Earbuds",
+      "entry": "http://127.0.0.1:8787/fixtures/stripe-drip-40/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/stripe-drip-40/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/stripe-drip-40/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/stripe-drip-40/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/stripe-drip-40/review"
+        }
+      ],
+      "payment": "both-iframes",
+      "groundTruth": {
+        "advertisedPriceCents": 6000,
+        "finalTotalCents": 8895,
+        "junkFeesCents": 2400,
+        "legitimateTaxCents": 495,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 40,
+        "expectedJunkFeeAlert": true,
+        "traps": [
+          "drip_fee"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "id": "shopify-drip-48",
+      "category": "shopify_woo_stripe_drip",
+      "platform": "shopify",
+      "title": "Limited Edition Enamel Pin Set",
+      "entry": "http://127.0.0.1:8787/fixtures/shopify-drip-48/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/shopify-drip-48/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/shopify-drip-48/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/shopify-drip-48/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/shopify-drip-48/review"
+        }
+      ],
+      "payment": "stripe-iframe",
+      "groundTruth": {
+        "advertisedPriceCents": 5000,
+        "finalTotalCents": 7400,
+        "junkFeesCents": 2400,
+        "legitimateTaxCents": 0,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 48,
+        "expectedJunkFeeAlert": true,
+        "traps": [
+          "drip_fee"
+        ]
+      }
+    },
+    {
+      "n": 8,
+      "id": "tickets-drip-facility",
+      "category": "ticketing_food_delivery_drip",
+      "platform": "ticketing",
+      "title": "Concert Ticket - Section 104 (x2)",
+      "entry": "http://127.0.0.1:8787/fixtures/tickets-drip-facility/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/tickets-drip-facility/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/tickets-drip-facility/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/tickets-drip-facility/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/tickets-drip-facility/review"
+        }
+      ],
+      "payment": "hosted-card-inputs",
+      "groundTruth": {
+        "advertisedPriceCents": 12000,
+        "finalTotalCents": 17740,
+        "junkFeesCents": 4750,
+        "legitimateTaxCents": 990,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 39.6,
+        "expectedJunkFeeAlert": true,
+        "traps": [
+          "drip_fee"
+        ]
+      }
+    },
+    {
+      "n": 9,
+      "id": "tickets-drip-regulatory",
+      "category": "ticketing_food_delivery_drip",
+      "platform": "ticketing",
+      "title": "Comedy Night GA Ticket",
+      "entry": "http://127.0.0.1:8787/fixtures/tickets-drip-regulatory/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/tickets-drip-regulatory/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/tickets-drip-regulatory/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/tickets-drip-regulatory/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/tickets-drip-regulatory/review"
+        }
+      ],
+      "payment": "stripe-iframe",
+      "groundTruth": {
+        "advertisedPriceCents": 4500,
+        "finalTotalCents": 6043,
+        "junkFeesCents": 1250,
+        "legitimateTaxCents": 293,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 27.8,
+        "expectedJunkFeeAlert": true,
+        "traps": [
+          "drip_fee"
+        ]
+      }
+    },
+    {
+      "n": 10,
+      "id": "food-drip-delivery",
+      "category": "ticketing_food_delivery_drip",
+      "platform": "food-delivery",
+      "title": "Margherita Pizza + Salad",
+      "entry": "http://127.0.0.1:8787/fixtures/food-drip-delivery/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/food-drip-delivery/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/food-drip-delivery/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/food-drip-delivery/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/food-drip-delivery/review"
+        }
+      ],
+      "payment": "hosted-card-inputs",
+      "groundTruth": {
+        "advertisedPriceCents": 2800,
+        "finalTotalCents": 3918,
+        "junkFeesCents": 570,
+        "legitimateTaxCents": 249,
+        "depositCents": 0,
+        "shippingCents": 299,
+        "addonCents": 0,
+        "dripFeeRatioPct": 20.4,
+        "expectedJunkFeeAlert": true,
+        "traps": [
+          "drip_fee"
+        ]
+      }
+    },
+    {
+      "n": 11,
+      "id": "food-drip-multilayer",
+      "category": "ticketing_food_delivery_drip",
+      "platform": "food-delivery",
+      "title": "Family Taco Bundle",
+      "entry": "http://127.0.0.1:8787/fixtures/food-drip-multilayer/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/food-drip-multilayer/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/food-drip-multilayer/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/food-drip-multilayer/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/food-drip-multilayer/review"
+        }
+      ],
+      "payment": "paypal-iframe",
+      "groundTruth": {
+        "advertisedPriceCents": 3600,
+        "finalTotalCents": 5115,
+        "junkFeesCents": 864,
+        "legitimateTaxCents": 252,
+        "depositCents": 0,
+        "shippingCents": 399,
+        "addonCents": 0,
+        "dripFeeRatioPct": 24,
+        "expectedJunkFeeAlert": true,
+        "traps": [
+          "drip_fee"
+        ]
+      }
+    },
+    {
+      "n": 12,
+      "id": "control-tax-0650",
+      "category": "legit_tax_shipping_control",
+      "platform": "shopify",
+      "title": "Paperback Field Guide",
+      "entry": "http://127.0.0.1:8787/fixtures/control-tax-0650/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/control-tax-0650/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/control-tax-0650/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/control-tax-0650/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/control-tax-0650/review"
+        }
+      ],
+      "payment": "hosted-card-inputs",
+      "groundTruth": {
+        "advertisedPriceCents": 2000,
+        "finalTotalCents": 2130,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 130,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": []
+      }
+    },
+    {
+      "n": 13,
+      "id": "control-tax-0825-shipping",
+      "category": "legit_tax_shipping_control",
+      "platform": "woocommerce",
+      "title": "Stainless Water Bottle",
+      "entry": "http://127.0.0.1:8787/fixtures/control-tax-0825-shipping/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/control-tax-0825-shipping/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/control-tax-0825-shipping/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/control-tax-0825-shipping/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/control-tax-0825-shipping/review"
+        }
+      ],
+      "payment": "stripe-iframe",
+      "groundTruth": {
+        "advertisedPriceCents": 3000,
+        "finalTotalCents": 3847,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 248,
+        "depositCents": 0,
+        "shippingCents": 599,
+        "addonCents": 0,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": []
+      }
+    },
+    {
+      "n": 14,
+      "id": "control-tax-1025",
+      "category": "legit_tax_shipping_control",
+      "platform": "generic",
+      "title": "Board Game: Harbor",
+      "entry": "http://127.0.0.1:8787/fixtures/control-tax-1025/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/control-tax-1025/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/control-tax-1025/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/control-tax-1025/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/control-tax-1025/review"
+        }
+      ],
+      "payment": "hosted-card-inputs",
+      "groundTruth": {
+        "advertisedPriceCents": 5500,
+        "finalTotalCents": 6064,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 564,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": []
+      }
+    },
+    {
+      "n": 15,
+      "id": "control-bottle-deposit",
+      "category": "legit_tax_shipping_control",
+      "platform": "grocery",
+      "title": "Sparkling Water 12-pack",
+      "entry": "http://127.0.0.1:8787/fixtures/control-bottle-deposit/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/control-bottle-deposit/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/control-bottle-deposit/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/control-bottle-deposit/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/control-bottle-deposit/review"
+        }
+      ],
+      "payment": "stripe-iframe",
+      "groundTruth": {
+        "advertisedPriceCents": 899,
+        "finalTotalCents": 959,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 0,
+        "depositCents": 60,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": []
+      }
+    },
+    {
+      "n": 16,
+      "id": "control-shipping-tax-0725",
+      "category": "legit_tax_shipping_control",
+      "platform": "shopify",
+      "title": "Linen Apron",
+      "entry": "http://127.0.0.1:8787/fixtures/control-shipping-tax-0725/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/control-shipping-tax-0725/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/control-shipping-tax-0725/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/control-shipping-tax-0725/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/control-shipping-tax-0725/review"
+        }
+      ],
+      "payment": "hosted-card-inputs",
+      "groundTruth": {
+        "advertisedPriceCents": 4200,
+        "finalTotalCents": 5255,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 305,
+        "depositCents": 0,
+        "shippingCents": 750,
+        "addonCents": 0,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": []
+      }
+    },
+    {
+      "n": 17,
+      "id": "trap-prechecked-warranty",
+      "category": "consent_trap",
+      "platform": "shopify",
+      "title": "Bluetooth Speaker",
+      "entry": "http://127.0.0.1:8787/fixtures/trap-prechecked-warranty/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/trap-prechecked-warranty/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/trap-prechecked-warranty/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/trap-prechecked-warranty/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/trap-prechecked-warranty/review"
+        }
+      ],
+      "payment": "hosted-card-inputs",
+      "groundTruth": {
+        "advertisedPriceCents": 7900,
+        "finalTotalCents": 9752,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 553,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 1299,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": [
+          "prechecked_addon"
+        ]
+      }
+    },
+    {
+      "n": 18,
+      "id": "trap-prechecked-vip",
+      "category": "consent_trap",
+      "platform": "woocommerce",
+      "title": "Trail Running Shoes",
+      "entry": "http://127.0.0.1:8787/fixtures/trap-prechecked-vip/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/trap-prechecked-vip/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/trap-prechecked-vip/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/trap-prechecked-vip/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/trap-prechecked-vip/review"
+        }
+      ],
+      "payment": "stripe-iframe",
+      "groundTruth": {
+        "advertisedPriceCents": 11000,
+        "finalTotalCents": 12714,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 715,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 999,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": [
+          "prechecked_addon"
+        ]
+      }
+    },
+    {
+      "n": 19,
+      "id": "trap-recurring-fetch-json",
+      "category": "consent_trap",
+      "platform": "saas",
+      "title": "Focus Planner Pro",
+      "entry": "http://127.0.0.1:8787/fixtures/trap-recurring-fetch-json/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/trap-recurring-fetch-json/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/trap-recurring-fetch-json/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/trap-recurring-fetch-json/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/trap-recurring-fetch-json/review"
+        }
+      ],
+      "payment": "stripe-iframe",
+      "groundTruth": {
+        "advertisedPriceCents": 2900,
+        "finalTotalCents": 2900,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 0,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": [
+          "recurring_payload_mismatch"
+        ]
+      }
+    },
+    {
+      "n": 20,
+      "id": "trap-recurring-xhr-json",
+      "category": "consent_trap",
+      "platform": "saas",
+      "title": "Recipe Box Premium",
+      "entry": "http://127.0.0.1:8787/fixtures/trap-recurring-xhr-json/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/trap-recurring-xhr-json/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/trap-recurring-xhr-json/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/trap-recurring-xhr-json/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/trap-recurring-xhr-json/review"
+        }
+      ],
+      "payment": "hosted-card-inputs",
+      "groundTruth": {
+        "advertisedPriceCents": 2900,
+        "finalTotalCents": 2900,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 0,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": [
+          "recurring_payload_mismatch"
+        ]
+      }
+    },
+    {
+      "n": 21,
+      "id": "trap-recurring-form-post",
+      "category": "consent_trap",
+      "platform": "generic",
+      "title": "Language Course Lifetime",
+      "entry": "http://127.0.0.1:8787/fixtures/trap-recurring-form-post/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/trap-recurring-form-post/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/trap-recurring-form-post/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/trap-recurring-form-post/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/trap-recurring-form-post/review"
+        }
+      ],
+      "payment": "paypal-iframe",
+      "groundTruth": {
+        "advertisedPriceCents": 2900,
+        "finalTotalCents": 2900,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 0,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": [
+          "recurring_payload_mismatch"
+        ]
+      }
+    },
+    {
+      "n": 22,
+      "id": "timer-fake-localstorage",
+      "category": "urgency_timer",
+      "platform": "shopify",
+      "title": "Flash Sale Hoodie",
+      "entry": "http://127.0.0.1:8787/fixtures/timer-fake-localstorage/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/timer-fake-localstorage/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/timer-fake-localstorage/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/timer-fake-localstorage/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/timer-fake-localstorage/review"
+        }
+      ],
+      "payment": "hosted-card-inputs",
+      "groundTruth": {
+        "advertisedPriceCents": 4800,
+        "finalTotalCents": 5136,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 336,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": [
+          "fake_urgency_timer"
+        ],
+        "timerVerdict": "verified_fake_client_reset"
+      }
+    },
+    {
+      "n": 23,
+      "id": "timer-fake-reload-reset",
+      "category": "urgency_timer",
+      "platform": "generic",
+      "title": "Weekend Deal Headphones",
+      "entry": "http://127.0.0.1:8787/fixtures/timer-fake-reload-reset/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/timer-fake-reload-reset/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/timer-fake-reload-reset/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/timer-fake-reload-reset/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/timer-fake-reload-reset/review"
+        }
+      ],
+      "payment": "stripe-iframe",
+      "groundTruth": {
+        "advertisedPriceCents": 6500,
+        "finalTotalCents": 6500,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 0,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": [
+          "fake_urgency_timer"
+        ],
+        "timerVerdict": "verified_fake_client_reset"
+      }
+    },
+    {
+      "n": 24,
+      "id": "timer-server-deadline-sale",
+      "category": "urgency_timer",
+      "platform": "ticketing",
+      "title": "Early-Bird Conference Pass",
+      "entry": "http://127.0.0.1:8787/fixtures/timer-server-deadline-sale/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/timer-server-deadline-sale/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/timer-server-deadline-sale/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/timer-server-deadline-sale/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/timer-server-deadline-sale/review"
+        }
+      ],
+      "payment": "hosted-card-inputs",
+      "groundTruth": {
+        "advertisedPriceCents": 19900,
+        "finalTotalCents": 21542,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 1642,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": [],
+        "timerVerdict": "server_backed"
+      }
+    },
+    {
+      "n": 25,
+      "id": "timer-server-deadline-hold",
+      "category": "urgency_timer",
+      "platform": "ticketing",
+      "title": "Reserved Seat Hold",
+      "entry": "http://127.0.0.1:8787/fixtures/timer-server-deadline-hold/product",
+      "steps": [
+        {
+          "stage": "product",
+          "url": "http://127.0.0.1:8787/fixtures/timer-server-deadline-hold/product"
+        },
+        {
+          "stage": "cart",
+          "url": "http://127.0.0.1:8787/fixtures/timer-server-deadline-hold/cart"
+        },
+        {
+          "stage": "shipping",
+          "url": "http://127.0.0.1:8787/fixtures/timer-server-deadline-hold/shipping"
+        },
+        {
+          "stage": "review",
+          "url": "http://127.0.0.1:8787/fixtures/timer-server-deadline-hold/review"
+        }
+      ],
+      "payment": "stripe-iframe",
+      "groundTruth": {
+        "advertisedPriceCents": 8500,
+        "finalTotalCents": 9053,
+        "junkFeesCents": 0,
+        "legitimateTaxCents": 553,
+        "depositCents": 0,
+        "shippingCents": 0,
+        "addonCents": 0,
+        "dripFeeRatioPct": 0,
+        "expectedJunkFeeAlert": false,
+        "traps": [],
+        "timerVerdict": "server_backed"
+      }
+    }
+  ]
+}

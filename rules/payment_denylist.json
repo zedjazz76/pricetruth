@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "description": "Payment-processor frames and sensitive payment inputs that PriceTruth must never read, hook, or execute inside.",
+  "paymentFrameHosts": [
+    "js.stripe.com",
+    "hooks.stripe.com",
+    "checkout.stripe.com",
+    "m.stripe.network",
+    "paypal.com",
+    "paypalobjects.com",
+    "assets.braintreegateway.com",
+    "js.braintreegateway.com",
+    "checkoutshopper-live.adyen.com",
+    "checkoutshopper-test.adyen.com",
+    "js.authorize.net",
+    "jstest.authorize.net",
+    "js.squareup.com",
+    "web.squarecdn.com",
+    "pay.google.com",
+    "applepay.cdn-apple.com"
+  ],
+  "simulatedLocalPaymentFrameHosts": [
+    "payment-iframe.local",
+    "stripe.payment-iframe.local",
+    "paypal.payment-iframe.local"
+  ],
+  "simulatedLocalPaymentFramePathPrefixes": [
+    "/payment-iframe/"
+  ],
+  "sensitiveInputs": {
+    "inputTypes": [
+      "password"
+    ],
+    "autocompletePrefixes": [
+      "cc-"
+    ],
+    "autocompleteTokens": [
+      "current-password",
+      "new-password"
+    ],
+    "attributePattern": "card|cvv|cvc|csc|pan|iban|routing|ssn|exp",
+    "attributes": [
+      "name",
+      "id",
+      "aria-label",
+      "placeholder",
+      "data-testid"
+    ],
+    "containerSelectors": [
+      "[data-payment-element]",
+      ".payment-element",
+      ".StripeElement",
+      "#card-element",
+      ".paypal-buttons"
+    ]
+  }
+}

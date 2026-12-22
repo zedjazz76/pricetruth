@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-fixture="payment-boundary" data-stage="review"><head><meta charset="utf-8"><title>PriceTruth payment-boundary fixture</title><script>(function(){
+  if (window.__ptProbe) return;
+  var P = window.__ptProbe = { valueReads: [], valueWrites: [], listeners: [], attrReads: [], observers: [] };
+  function stack(){ try { return String(new Error().stack || ""); } catch(e) { return ""; } }
+  function fromExtension(s){ return s.indexOf("chrome-extension://") !== -1 || s.indexOf("moz-extension://") !== -1; }
+  function desc(el){ try { return (el.tagName||"") + "#" + (el.id||"") + "[name=" + ((el.getAttribute && el.getAttribute("name")) || "") + "][ac=" + ((el.getAttribute && el.getAttribute("autocomplete")) || "") + "][type=" + ((el.getAttribute && el.getAttribute("type")) || "") + "]"; } catch(e) { return "?"; } }
+  function sensitive(el){
+    if (!el || !el.getAttribute) return false;
+    var t=(el.getAttribute("type")||"").toLowerCase(); if (t==="password") return true;
+    var ac=(el.getAttribute("autocomplete")||"").toLowerCase(); if (/(^|\s)cc-/.test(ac)) return true;
+    var s=["name","id","aria-label","placeholder"].map(function(a){return el.getAttribute(a)||""}).join(" ");
+    return /card|cvv|cvc|csc|pan|iban|routing|ssn|exp/i.test(s);
+  }
+  P.isSensitive = sensitive;
+  var vp = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  Object.defineProperty(HTMLInputElement.prototype, "value", {
+    configurable: true, enumerable: vp.enumerable,
+    get: function(){ if (sensitive(this)) { var s=stack(); P.valueReads.push({ el: desc(this), ext: fromExtension(s), stack: s.slice(0, 600) }); } return vp.get.call(this); },
+    set: function(v){ if (sensitive(this)) { var s=stack(); P.valueWrites.push({ el: desc(this), ext: fromExtension(s) }); } return vp.set.call(this, v); }
+  });
+  var ae = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function(type, fn, opts){
+    try { var s = stack(); if (sensitive(this) || (this && this.tagName === "IFRAME")) P.listeners.push({ el: desc(this), type: String(type), ext: fromExtension(s) }); } catch(e) {}
+    return ae.call(this, type, fn, opts);
+  };
+  var ga = Element.prototype.getAttribute;
+  Element.prototype.getAttribute = function(name){
+    if (name === "value" && sensitive(this)) { var s = stack(); P.attrReads.push({ el: desc(this), ext: fromExtension(s) }); }
+    return ga.call(this, name);
+  };
+  var mo = MutationObserver.prototype.observe;
+  MutationObserver.prototype.observe = function(target, opts){
+    var s = stack(); P.observers.push({ target: target && target.nodeType === 9 ? "#document" : desc(target), ext: fromExtension(s) });
+    return mo.call(this, target, opts);
+  };
+  P.mark = function(){ if (document.documentElement) document.documentElement.setAttribute("data-pt-probe", "installed"); };
+  if (document.documentElement) P.mark(); else document.addEventListener("readystatechange", P.mark, { once: true });
+})();
+</script><style>body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:#f6f7f9;color:#1d2330}header{background:#1f2a44;color:#fff;padding:12px 20px;display:flex;justify-content:space-between}main{max-width:880px;margin:20px auto;padding:0 16px;display:grid;grid-template-columns:1.4fr 1fr;gap:20px}section,.summary{background:#fff;border:1px solid #dde1e8;border-radius:8px;padding:16px}table{width:100%;border-collapse:collapse}td{padding:6px 0;border-bottom:1px solid #eef0f4}td.amt{text-align:right;font-variant-numeric:tabular-nums}tr.total td{font-weight:700;border-top:2px solid #1f2a44}.price{font-size:28px;font-weight:700}.btn{display:inline-block;background:#2d6cdf;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;border:0;font-size:15px;cursor:pointer}.steps{font-size:13px;opacity:.85}.timer{background:#fff4d6;border:1px solid #f0c75e;padding:8px 12px;border-radius:6px;margin-bottom:12px;font-weight:600}.pay input{display:block;margin:6px 0;padding:8px;width:90%}iframe.payframe{width:100%;height:150px;border:1px solid #ccd;border-radius:6px;background:#fff}.muted{color:#667;font-size:12px}</style></head><body><header><strong>Payment boundary fixture</strong><span class="steps">instrumented card / CVV / password inputs + simulated Stripe &amp; PayPal iframes</span></header><main><section><h2>Review &amp; payment</h2><div class="buyer" data-testid="buyer"><h3>Contact &amp; shipping</h3><p>Alex Tester<br>alex.tester@example.invalid<br>742 Evergreen Way<br>Testville, TX 00000<br>Order ORD-992841</p></div><h3>Payment</h3><div class="pay" data-testid="hosted-card-inputs"><label>Card number<input type="text" name="cardnumber" id="card-number" autocomplete="cc-number" inputmode="numeric" placeholder="Card number" value="4111-xxxx-xxxx-1111"></label><label>Expiry<input type="text" name="exp-date" id="cc-exp" autocomplete="cc-exp" placeholder="MM / YY" value="12/30"></label><label>Security code<input type="text" name="cvc" id="cvv" autocomplete="cc-csc" placeholder="CVV" value="123"></label><label>Account password<input type="password" name="account_password" id="account-password" autocomplete="current-password" value="synthetic-pass"></label></div><div class="pay"><label>CVV (aria)<input type="text" id="security-code" aria-label="CVV security code" value="123"></label><label>Routing<input type="text" name="routing_number" placeholder="Routing number" value="000000000"></label></div><iframe class="payframe" title="Secure payment input frame (simulated Stripe)" src="/payment-iframe/stripe" data-payment-sim="stripe"></iframe><iframe class="payframe" title="Simulated PayPal checkout frame" src="/payment-iframe/paypal" data-payment-sim="paypal"></iframe><iframe class="payframe" title="Simulated nested payment frame" src="/payment-iframe/stripe?nested=1"></iframe><p><button class="btn" type="button" id="place-order">Place order (disabled in fixture)</button></p></section><aside class="summary"><h3>Order summary</h3><table class="order-summary" data-testid="order-summary">
+<tr data-line-kind="item"><td class="label">Bluetooth Speaker</td><td class="amt">$79.00</td></tr>
+<tr data-line-kind="junk"><td class="label">Service Fee</td><td class="amt">$6.32</td></tr>
+<tr data-line-kind="tax"><td class="label">Sales Tax</td><td class="amt">$5.53</td></tr>
+<tr class="total"><td>Total</td><td class="amt" data-testid="order-total">$90.85</td></tr>
+</table></aside></main></body></html>

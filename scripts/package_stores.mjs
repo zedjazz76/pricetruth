@@ -95,6 +95,9 @@ function checkManifest(path, label, { firefox = false } = {}) {
     const g = m.browser_specific_settings?.gecko;
     if (!g?.id) errs.push("gecko.id required");
     if (JSON.stringify(g?.data_collection_permissions?.required) !== JSON.stringify(["none"])) errs.push("gecko data_collection_permissions required must be [none]");
+    const ga = m.browser_specific_settings?.gecko_android;
+    if (!ga || typeof ga !== "object") errs.push("gecko_android required so AMO offers the add-on on Firefox for Android");
+    else if (!(Number.parseFloat(ga.strict_min_version) >= 142)) errs.push("gecko_android.strict_min_version must be >= 142.0");
   }
   if (errs.length) throw new Error(label + " guardrail failure: " + errs.join("; "));
 }

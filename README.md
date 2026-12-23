@@ -13,6 +13,7 @@ and a local 25-fixture checkout harness with ground-truth labels.
 - **Microsoft Edge Add-ons (Live):** https://microsoftedge.microsoft.com/addons/detail/gckoobjhkbccfcpjdpnpdlhocanokgnk
 - **Chrome Web Store:** Coming soon (in review)
 - **Firefox Add-ons:** Coming soon (in review)
+- **Firefox for Android:** Coming soon
 
 ## Milestones
 
@@ -80,6 +81,31 @@ node scripts/generate_license_key.mjs --verify /workspace/pricetruth-keys/gumroa
 
 Offline Ed25519 verification needs native Web Crypto Ed25519: Chrome/Edge >= 137 and Firefox >= 129
 (`minimum_chrome_version: 137`, Firefox `strict_min_version: 129.0`).
+
+### Firefox for Android
+
+The Firefox package (`manifest.firefox.json`) declares
+`browser_specific_settings.gecko_android.strict_min_version: "142.0"`, which makes AMO offer the same
+add-on on Firefox for Android (without `gecko_android`, AMO lists an add-on for desktop only).
+
+- **Why 142.0:** Firefox's built-in data-collection consent (`gecko.data_collection_permissions`,
+  which PriceTruth sets to `required: ["none"]`) is supported on Firefox for Android 142 and later
+  (desktop 140+): <https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/>.
+  Every other API PriceTruth uses has a lower Android floor: Web Crypto Ed25519 import/verify
+  (Firefox 129), `content_scripts[].world: "MAIN"` (128), `storage.session` (115), `action` (109),
+  OffscreenCanvas (105), IndexedDB, and `<a download>`.
+- **Background:** Android has no MV3 service workers, so the Firefox manifest uses an event page
+  (`background.scripts`), which Android supports.
+- **Popup:** responsive layout for phone widths (360-430px) and the full-screen Android popup panel:
+  fluid widths, wrapping button rows, >= 44px touch targets and >= 14px text on narrow screens or
+  touch pointers. Desktop popups keep the compact layout.
+- **Exports:** the `downloads` API does not exist on Firefox for Android, so exports use blob: URLs
+  with `<a download>`. On Firefox for Android (feature-detected from the user agent), or if the
+  download attribute is unsupported, each export also shows a **Saved file** panel with *Open file*
+  (opens the blob in a new tab to save or share) and, for text exports, *Copy contents*.
+- **Not yet tested on a real Android device.** Before submitting, run
+  `npx web-ext lint --source-dir <unzipped firefox package>` and, if possible,
+  `web-ext run -t firefox-android` on a device or emulator.
 
 ```bash
 npm run build:prod       # production build -> dist-prod/ (content scripts on https://*/* + http://*/*)

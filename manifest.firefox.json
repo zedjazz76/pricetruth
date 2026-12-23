@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PriceTruth",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "100% local, zero-egress checkout drip-fee, subscription-trap and fake-urgency auditor. No telemetry, no affiliate links.",
   "icons": {
     "16": "icons/icon16.png",
@@ -65,6 +65,9 @@
           "none"
         ]
       }
+    },
+    "gecko_android": {
+      "strict_min_version": "142.0"
     }
   }
 }

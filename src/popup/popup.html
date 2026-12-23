@@ -127,6 +127,16 @@
         <dt>Tabs audited (session)</dt>
         <dd id="pt-tabs">&ndash;</dd>
       </dl>
+      <section id="pt-save-fallback" class="panel save-fallback" hidden aria-live="polite">
+        <div class="panel-head"><span class="panel-title">Saved file</span><span id="pt-save-name" class="pill">&ndash;</span></div>
+        <p class="note">If the file did not appear in your downloads, open it in a new tab and save or share it from there.</p>
+        <div class="btn-row">
+          <a id="pt-save-open" class="btn-link" href="#" target="_blank" rel="noopener">Open file</a>
+          <button id="pt-save-copy" type="button">Copy contents</button>
+        </div>
+        <p id="pt-save-status" class="note" role="status"></p>
+      </section>
+
       <p class="note">Payment card fields and payment-processor iframes are never read.</p>
     </main>
     <script src="popup.js"></script>

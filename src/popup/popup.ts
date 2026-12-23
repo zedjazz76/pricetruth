@@ -148,6 +148,11 @@ import type { SavingsLedgerEntry, SavingsUserAction } from "../shared/types";
 import { renderShareCardPng, renderShareCardSvg, shareCardDataFromSession, buildHeadline } from "./share_card";
 import { buildEvidenceBundle, evidenceFileStem, evidenceJsonString, renderEvidenceHtml, verifyEvidenceBundle } from "./evidence_export";
 import { getSavingsSummary, listSavingsEntries, recordSavingsEntry, savingsForAction } from "../shared/storage";
+import { detectBrowserSaveCapabilities, isTextExport } from "./save_file";
+
+// Firefox for Android: feature-detect save support once; desktop behaviour is unchanged.
+const saveCaps = detectBrowserSaveCapabilities();
+if (saveCaps.android) document.body.dataset["platform"] = "firefox-android";
 
 let currentSession: CheckoutSession | null = null;
 let currentTabId: number | null = null;
@@ -162,14 +167,50 @@ function button(id: string): HTMLButtonElement | null {
 
 function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.style.display = "none";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  if (saveCaps.strategy === "anchor-download") {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  if (saveCaps.offerFallback) showSaveFallback(blob, url, filename);
+  // Keep the blob alive long enough for slow mobile download handlers and for the fallback link.
+  setTimeout(() => {
+    if (fallbackUrl !== url) URL.revokeObjectURL(url);
+  }, saveCaps.offerFallback ? 120_000 : 10_000);
+}
+
+let fallbackUrl: string | null = null;
+let fallbackBlob: Blob | null = null;
+
+function showSaveFallback(blob: Blob, url: string, filename: string): void {
+  const panel = document.getElementById("pt-save-fallback");
+  const open = document.getElementById("pt-save-open") as HTMLAnchorElement | null;
+  if (!panel || !open) return;
+  if (fallbackUrl && fallbackUrl !== url) URL.revokeObjectURL(fallbackUrl);
+  fallbackUrl = url;
+  fallbackBlob = blob;
+  open.href = url;
+  const copy = button("pt-save-copy");
+  if (copy) copy.hidden = !isTextExport(blob);
+  set("pt-save-name", filename);
+  set("pt-save-status", "");
+  panel.hidden = false;
+}
+
+async function copyFallbackContents(): Promise<void> {
+  if (!fallbackBlob) return;
+  try {
+    const text = await fallbackBlob.text();
+    if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+    await navigator.clipboard.writeText(text);
+    set("pt-save-status", "Copied to the clipboard.");
+  } catch {
+    set("pt-save-status", "Copy is unavailable here. Use Open file, then select and copy the contents.");
+  }
 }
 
 function stamp(): string {
@@ -338,6 +379,7 @@ function wireM4(): void {
   }
   button("pt-evidence-html")?.addEventListener("click", () => void exportEvidence("html"));
   button("pt-evidence-json")?.addEventListener("click", () => void exportEvidence("json"));
+  button("pt-save-copy")?.addEventListener("click", () => void copyFallbackContents());
   void renderLedger();
 }
 

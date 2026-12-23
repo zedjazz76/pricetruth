@@ -9,9 +9,9 @@ Packages are produced by `npm run package:stores` into `store-packages/`.
 
 | Store | Upload |
 |---|---|
-| Chrome Web Store | `store-packages/pricetruth-chrome-v0.1.0.zip` |
-| Microsoft Edge Add-ons | `store-packages/pricetruth-edge-v0.1.0.zip` |
-| Firefox AMO | `store-packages/pricetruth-firefox-v0.1.0.zip` + source: `store-packages/pricetruth-firefox-source-v0.1.0.zip` |
+| Chrome Web Store | `store-packages/pricetruth-chrome-v0.1.1.zip` |
+| Microsoft Edge Add-ons | `store-packages/pricetruth-edge-v0.1.1.zip` |
+| Firefox AMO | `store-packages/pricetruth-firefox-v0.1.1.zip` + source: `store-packages/pricetruth-firefox-source-v0.1.1.zip` |
 
 ---
 

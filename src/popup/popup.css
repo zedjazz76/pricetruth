@@ -86,3 +86,34 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10.5px;
 .key-row { margin-top: 6px; }
 .key-row input { flex: 2 1 160px; min-width: 0; font: inherit; font-size: 12px; font-family: ui-monospace, Menlo, Consolas, monospace; padding: 5px 6px; border-radius: 6px; border: 1px solid rgba(127,127,127,.45); background: transparent; color: inherit; }
 #pt-pro-buy { font-weight: 600; }
+
+/* Firefox for Android export fallback (hidden on desktop). */
+.save-fallback .pill { overflow-wrap: anywhere; max-width: 60%; }
+.btn-link { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: 12px; padding: 5px 8px; border-radius: 6px; border: 1px solid rgba(127,127,127,.45); background: rgba(127,127,127,.08); color: inherit; text-decoration: none; box-sizing: border-box; }
+
+/*
+ * Phone layout (Firefox for Android shows the action popup as a full-screen panel).
+ * Applies on narrow viewports (<= 600px) or coarse (touch) pointers; desktop popups are unchanged.
+ */
+@media (max-width: 600px), (pointer: coarse) {
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body { font-size: 15px; min-width: 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  main { padding: 14px 12px; max-width: 100%; box-sizing: border-box; }
+  h1 { font-size: 20px; }
+  .note, .note-inline { font-size: 14px; }
+  .stages li, .pill, .timer-pill, .tier-badge, .traps-title { font-size: 13px; }
+  .lines, .trap-list, .ledger-list { font-size: 14px; }
+  code { font-size: 12.5px; }
+  .ratio { font-size: 26px; }
+  .panel-head, .traps-head, .ratio-row, .title-row, .pro-panel summary { flex-wrap: wrap; }
+  .btn-row button, .btn-link { min-height: 44px; font-size: 15px; padding: 10px 12px; flex: 1 1 140px; }
+  .key-row input { min-height: 44px; font-size: 16px; padding: 8px; flex: 1 1 100%; }
+  .pro-panel summary { min-height: 44px; align-items: center; }
+  #pt-pro-buy { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
+  .lines { table-layout: fixed; }
+  .lines th, .lines td { overflow-wrap: anywhere; word-break: break-word; }
+  .lines th:nth-child(2), .lines td:nth-child(2) { width: 28%; }
+  .lines th:nth-child(3), .lines td:nth-child(3) { width: 24%; }
+  dd, li, p { overflow-wrap: anywhere; }
+  img, svg { max-width: 100%; height: auto; }
+}

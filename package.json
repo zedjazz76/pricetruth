@@ -1,6 +1,6 @@
 {
   "name": "pricetruth",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "PriceTruth (INV-024) - 100% local, zero-egress MV3 checkout drip-fee, subscription-trap and fake-urgency auditor",
   "license": "MIT",
   "private": true,

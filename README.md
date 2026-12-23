@@ -10,6 +10,9 @@ and a local 25-fixture checkout harness with ground-truth labels.
 - **Source repository:** https://github.com/zedjazz76/pricetruth
 - **Privacy policy:** https://github.com/zedjazz76/pricetruth/blob/master/PRIVACY.md
 - **PriceTruth Pro (optional lifetime license):** https://zedjazz.gumroad.com/l/pricetruth-pro
+- **Microsoft Edge Add-ons:** https://microsoftedge.microsoft.com/addons/detail/gckoobjhkbccfcpjdpnpdlhocanokgnk
+- **Chrome Web Store:** In review
+- **Firefox Add-ons:** In review
 
 ## Milestones
 

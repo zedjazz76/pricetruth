@@ -12,7 +12,7 @@ and a local 25-fixture checkout harness with ground-truth labels.
 - **PriceTruth Pro (optional lifetime license):** https://zedjazz.gumroad.com/l/pricetruth-pro
 - **Microsoft Edge Add-ons (Live):** https://microsoftedge.microsoft.com/addons/detail/gckoobjhkbccfcpjdpnpdlhocanokgnk
 - **Chrome Web Store:** Coming soon (in review)
-- **Firefox Add-ons:** Coming soon (in review)
+- **Firefox Add-ons (Live):** https://addons.mozilla.org/en-US/firefox/addon/pricetruth/
 - **Firefox for Android:** Coming soon
 
 ## Milestones
